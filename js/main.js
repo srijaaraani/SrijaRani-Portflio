@@ -16,6 +16,8 @@
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
   const safeUrl = (u) => (u && /^(https?:|mailto:)/i.test(u) ? u : "");
+  // Fixed contact address (also written in index.html; not editable from the admin panel)
+  const CONTACT_EMAIL = "srijaa.raani@gmail.com";
 
   /* ------------------------------------------------------------------
      1–2. Render all content (runs on load, and again whenever the
@@ -31,7 +33,6 @@
   });
   $$("[data-initials]").forEach((el) => (el.textContent = p.initials || ""));
   $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
-  $$('[data-href="mailto"]').forEach((el) => (el.href = `mailto:${p.email || ""}`));
   $$('[data-href="github"]').forEach((el) => (el.href = safeUrl(p.github) || "#"));
   if (fullName) document.title = `${fullName} — Portfolio`;
 
@@ -286,7 +287,7 @@
   };
   const copyBtn = $(".copy-btn");
   copyBtn.addEventListener("click", async () => {
-    const email = p.email || "";
+    const email = CONTACT_EMAIL;
     let ok = false;
     try {
       await navigator.clipboard.writeText(email);

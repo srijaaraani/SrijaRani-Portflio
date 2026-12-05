@@ -23,7 +23,7 @@ window.PORTFOLIO = {
       "I'm a developer and designer who enjoys turning messy ideas into clean, thoughtful products. I care about the small details: clear structure, honest typography and motion that feels natural, so the people using my work never have to think twice.",
     location: "India",
     status: "Open to opportunities",
-    email: "your.email@example.com",
+    email: "srijaa.raani@gmail.com",
     github: "https://github.com/srijaaraani",
   },
 

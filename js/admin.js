@@ -213,9 +213,12 @@
     fail("Couldn't sign in right now. Try again in a moment.");
   });
 
-  function lockNow() {
-    store.signOut();
-    showGate();
+  // Lock: sign out (after any last database write finishes), then go to the website.
+  // replace() so the browser's Back button doesn't land on the locked panel.
+  async function lockNow() {
+    app.hidden = true;
+    await store.signOut();
+    location.replace("../");
   }
 
   // Lock: if there are unsaved changes, ask first
@@ -242,7 +245,6 @@
     data = store.getDraft();
     closeLockModal();
     lockNow();
-    toast("Changes discarded · panel locked");
   });
   $("#lock-save").addEventListener("click", async () => {
     const ok = await publish();
