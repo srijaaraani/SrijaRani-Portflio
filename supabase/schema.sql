@@ -1,27 +1,32 @@
 -- =====================================================================
 --  Portfolio database setup (Supabase)
---  This file matches what is live in the project (checked 2026-12-04,
---  including the hardening from Supabase's security/performance advisors).
+--  This file matches what is live in the project (checked 2026-12-05).
 --  Safe to run again: Supabase dashboard → SQL Editor → New query → Run.
 --
---  What it creates
---    site_content : two rows of JSON, "published" (what visitors see)
---                   and "draft" (unsaved admin edits)
---    admins       : which logged-in users may edit
+--  Structure: one table per section of the site
+--    profile         : name, tagline, about text, location, status, email, GitHub
+--    marquee_items   : the scrolling skill chips
+--    skills          : "What I do" cards
+--    projects        : projects AND creative projects (column `category`)
+--    certifications
+--    education
+--    admins          : which logged-in users may edit
+--
+--  Every content row has a `stage`:
+--    'published' : what visitors see (written when you press Save)
+--    'draft'     : your unsaved admin edits (only you and the Preview see them)
+--  List items keep their order in `position` (0, 1, 2, …).
+--
+--  Adding a section later = one new table here + a few lines in
+--  get_content / write_stage / clear_stage below + the admin panel form.
 --
 --  Who can do what
---    Visitors (not logged in) : read the "published" row only
---    Admin (logged in + listed in admins) : read/write both rows
---    Anyone else              : read "published" only, change nothing
+--    Visitors (not logged in)             : read 'published' rows only
+--    Admin (logged in + listed in admins) : read/write everything
+--    Anyone else                          : read 'published' only, change nothing
 -- =====================================================================
 
--- 1. Tables -----------------------------------------------------------
-create table if not exists public.site_content (
-  id         text primary key check (id in ('published', 'draft')),
-  data       jsonb not null,
-  updated_at timestamptz not null default now()
-);
-
+-- 1. Admins + helpers ----------------------------------------------------
 create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade
 );
@@ -36,13 +41,8 @@ begin
   return new;
 end $$;
 
-drop trigger if exists site_content_touch on public.site_content;
-create trigger site_content_touch
-  before update on public.site_content
-  for each row execute function public.touch_updated_at();
-
--- 2. "Is the current user an admin?" ------------------------------------
---    Runs with the caller's own rights: they can only see their own admins row.
+-- "Is the current user an admin?" Runs with the caller's own rights:
+-- they can only see their own admins row.
 create or replace function public.is_admin()
 returns boolean
 language sql stable security invoker
@@ -51,45 +51,231 @@ as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
 
--- 3. Row Level Security -------------------------------------------------
-alter table public.site_content enable row level security;
-alter table public.admins       enable row level security;
-
--- (older policy names, replaced below)
-drop policy if exists "Admin reads everything" on public.site_content;
-
-drop policy if exists "Visitors read published" on public.site_content;
-create policy "Visitors read published" on public.site_content
-  for select to anon using (id = 'published');
-
-drop policy if exists "Signed-in read" on public.site_content;
-create policy "Signed-in read" on public.site_content
-  for select to authenticated using (id = 'published' or (select public.is_admin()));
-
-drop policy if exists "Admin inserts" on public.site_content;
-create policy "Admin inserts" on public.site_content
-  for insert to authenticated with check (public.is_admin());
-
-drop policy if exists "Admin updates" on public.site_content;
-create policy "Admin updates" on public.site_content
-  for update to authenticated using (public.is_admin()) with check (public.is_admin());
-
-drop policy if exists "Admin deletes" on public.site_content;
-create policy "Admin deletes" on public.site_content
-  for delete to authenticated using (public.is_admin());
-
+alter table public.admins enable row level security;
 drop policy if exists "Admin sees own row" on public.admins;
 create policy "Admin sees own row" on public.admins
   for select to authenticated using (user_id = (select auth.uid()));
 
--- 4. Permissions underneath the rules (second lock) ---------------------
-revoke insert, update, delete, truncate, references, trigger on public.site_content from anon;
 revoke all on public.admins from anon;
-revoke truncate, references, trigger on public.site_content from authenticated;
 revoke insert, update, delete, truncate, references, trigger on public.admins from authenticated;
-
 revoke execute on function public.is_admin() from anon, public;
 grant  execute on function public.is_admin() to authenticated;
+
+-- 2. Section tables -------------------------------------------------------
+create table if not exists public.profile (
+  stage       text primary key check (stage in ('draft','published')),
+  first_name  text not null default '',
+  last_name   text not null default '',
+  initials    text not null default '',
+  tagline     text not null default '',
+  description text not null default '',
+  location    text not null default '',
+  status      text not null default '',
+  email       text not null default '',
+  github      text not null default '',
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists public.marquee_items (
+  id       uuid not null default gen_random_uuid(),
+  stage    text not null check (stage in ('draft','published')),
+  position int  not null,
+  label    text not null,
+  primary key (id, stage)
+);
+
+create table if not exists public.skills (
+  id       uuid not null default gen_random_uuid(),
+  stage    text not null check (stage in ('draft','published')),
+  position int  not null,
+  icon     text not null default 'spark',
+  title    text not null,
+  subtitle text not null default '',
+  primary key (id, stage)
+);
+
+create table if not exists public.projects (
+  id       uuid not null default gen_random_uuid(),
+  stage    text not null check (stage in ('draft','published')),
+  category text not null default 'project' check (category in ('project','creative')),
+  position int  not null,
+  title    text not null,
+  subtitle text not null default '',
+  tags     text[] not null default '{}',
+  link     text not null default '',
+  primary key (id, stage)
+);
+
+create table if not exists public.certifications (
+  id       uuid not null default gen_random_uuid(),
+  stage    text not null check (stage in ('draft','published')),
+  position int  not null,
+  title    text not null,
+  subtitle text not null default '',
+  link     text not null default '',
+  primary key (id, stage)
+);
+
+create table if not exists public.education (
+  id       uuid not null default gen_random_uuid(),
+  stage    text not null check (stage in ('draft','published')),
+  position int  not null,
+  period   text not null default '',
+  title    text not null,
+  school   text not null default '',
+  location text not null default '',
+  note     text not null default '',
+  primary key (id, stage)
+);
+
+create index if not exists marquee_items_stage_pos  on public.marquee_items  (stage, position);
+create index if not exists skills_stage_pos         on public.skills         (stage, position);
+create index if not exists projects_stage_cat_pos   on public.projects       (stage, category, position);
+create index if not exists certifications_stage_pos on public.certifications (stage, position);
+create index if not exists education_stage_pos      on public.education      (stage, position);
+
+drop trigger if exists profile_touch on public.profile;
+create trigger profile_touch before update on public.profile
+  for each row execute function public.touch_updated_at();
+
+-- 3. Security rules + live updates, the same for every section table -----
+do $$
+declare t text;
+begin
+  foreach t in array array['profile','marquee_items','skills','projects','certifications','education'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "Visitors read published" on public.%I', t);
+    execute format('create policy "Visitors read published" on public.%I for select to anon using (stage = ''published'')', t);
+    execute format('drop policy if exists "Signed-in read" on public.%I', t);
+    execute format('create policy "Signed-in read" on public.%I for select to authenticated using (stage = ''published'' or (select public.is_admin()))', t);
+    execute format('drop policy if exists "Admin inserts" on public.%I', t);
+    execute format('create policy "Admin inserts" on public.%I for insert to authenticated with check ((select public.is_admin()))', t);
+    execute format('drop policy if exists "Admin updates" on public.%I', t);
+    execute format('create policy "Admin updates" on public.%I for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()))', t);
+    execute format('drop policy if exists "Admin deletes" on public.%I', t);
+    execute format('create policy "Admin deletes" on public.%I for delete to authenticated using ((select public.is_admin()))', t);
+    -- permissions underneath the rules (second lock)
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select on public.%I to anon', t);
+    execute format('revoke truncate, references, trigger on public.%I from authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    -- open tabs of the site refresh when you Save
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
+
+-- 4. Read: the whole site as one JSON document (null if that stage doesn't exist)
+create or replace function public.get_content(p_stage text default 'published')
+returns jsonb language sql stable security invoker set search_path = public as $$
+  select case when p.stage is null then null else jsonb_build_object(
+    'profile', jsonb_build_object(
+      'firstName', p.first_name, 'lastName', p.last_name, 'initials', p.initials,
+      'tagline', p.tagline, 'description', p.description, 'location', p.location,
+      'status', p.status, 'email', p.email, 'github', p.github),
+    'marquee', jsonb_build_object(
+      'stack', coalesce((select jsonb_agg(m.label order by m.position) from public.marquee_items m where m.stage = p_stage), '[]'::jsonb),
+      'other', '[]'::jsonb),
+    'skills', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'icon', s.icon, 'title', s.title, 'subtitle', s.subtitle) order by s.position)
+                        from public.skills s where s.stage = p_stage), '[]'::jsonb),
+    'projects', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'title', x.title, 'subtitle', x.subtitle, 'tags', to_jsonb(x.tags), 'link', x.link) order by x.position)
+                          from public.projects x where x.stage = p_stage and x.category = 'project'), '[]'::jsonb),
+    'creativeProjects', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'title', x.title, 'subtitle', x.subtitle, 'tags', to_jsonb(x.tags), 'link', x.link) order by x.position)
+                                  from public.projects x where x.stage = p_stage and x.category = 'creative'), '[]'::jsonb),
+    'certifications', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'title', c.title, 'subtitle', c.subtitle, 'link', c.link) order by c.position)
+                                from public.certifications c where c.stage = p_stage), '[]'::jsonb),
+    'education', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'period', e.period, 'title', e.title, 'school', e.school, 'location', e.location, 'note', e.note) order by e.position)
+                           from public.education e where e.stage = p_stage), '[]'::jsonb)
+  ) end
+  from (select 1) one left join public.profile p on p.stage = p_stage;
+$$;
+
+-- 5. Write helpers (run as the caller, so the security rules above still apply)
+create or replace function public.clear_stage(p_stage text)
+returns void language plpgsql security invoker set search_path = public as $$
+begin
+  delete from public.marquee_items  where stage = p_stage;
+  delete from public.skills         where stage = p_stage;
+  delete from public.projects       where stage = p_stage;
+  delete from public.certifications where stage = p_stage;
+  delete from public.education      where stage = p_stage;
+  delete from public.profile        where stage = p_stage;
+end $$;
+
+create or replace function public.write_stage(p_stage text, doc jsonb)
+returns void language plpgsql security invoker set search_path = public as $$
+declare
+  uuid_re constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+begin
+  if p_stage not in ('draft','published') then raise exception 'bad stage %', p_stage; end if;
+  perform public.clear_stage(p_stage);
+
+  insert into public.profile (stage, first_name, last_name, initials, tagline, description, location, status, email, github)
+  values (p_stage,
+    coalesce(doc #>> '{profile,firstName}', ''), coalesce(doc #>> '{profile,lastName}', ''), coalesce(doc #>> '{profile,initials}', ''),
+    coalesce(doc #>> '{profile,tagline}', ''), coalesce(doc #>> '{profile,description}', ''), coalesce(doc #>> '{profile,location}', ''),
+    coalesce(doc #>> '{profile,status}', ''), coalesce(doc #>> '{profile,email}', ''), coalesce(doc #>> '{profile,github}', ''));
+
+  insert into public.marquee_items (stage, position, label)
+  select p_stage, (i - 1)::int, v #>> '{}'
+  from jsonb_array_elements(coalesce(doc #> '{marquee,stack}', '[]') || coalesce(doc #> '{marquee,other}', '[]')) with ordinality as a(v, i)
+  where coalesce(v #>> '{}', '') <> '';
+
+  insert into public.skills (id, stage, position, icon, title, subtitle)
+  select case when v->>'id' ~ uuid_re then (v->>'id')::uuid else gen_random_uuid() end, p_stage, (i - 1)::int,
+         coalesce(nullif(v->>'icon', ''), 'spark'), coalesce(v->>'title', ''), coalesce(v->>'subtitle', '')
+  from jsonb_array_elements(coalesce(doc->'skills', '[]')) with ordinality as a(v, i);
+
+  insert into public.projects (id, stage, category, position, title, subtitle, tags, link)
+  select case when v->>'id' ~ uuid_re then (v->>'id')::uuid else gen_random_uuid() end, p_stage, cat, (i - 1)::int,
+         coalesce(v->>'title', ''), coalesce(v->>'subtitle', ''),
+         coalesce(array(select jsonb_array_elements_text(case when jsonb_typeof(v->'tags') = 'array' then v->'tags' else '[]'::jsonb end)), '{}'),
+         coalesce(v->>'link', '')
+  from (select 'project' as cat, doc->'projects' as arr union all select 'creative', doc->'creativeProjects') src,
+       jsonb_array_elements(coalesce(src.arr, '[]')) with ordinality as a(v, i);
+
+  insert into public.certifications (id, stage, position, title, subtitle, link)
+  select case when v->>'id' ~ uuid_re then (v->>'id')::uuid else gen_random_uuid() end, p_stage, (i - 1)::int,
+         coalesce(v->>'title', ''), coalesce(v->>'subtitle', ''), coalesce(v->>'link', '')
+  from jsonb_array_elements(coalesce(doc->'certifications', '[]')) with ordinality as a(v, i);
+
+  insert into public.education (id, stage, position, period, title, school, location, note)
+  select case when v->>'id' ~ uuid_re then (v->>'id')::uuid else gen_random_uuid() end, p_stage, (i - 1)::int,
+         coalesce(v->>'period', ''), coalesce(v->>'title', ''), coalesce(v->>'school', ''), coalesce(v->>'location', ''), coalesce(v->>'note', '')
+  from jsonb_array_elements(coalesce(doc->'education', '[]')) with ordinality as a(v, i);
+end $$;
+
+-- 6. What the admin panel calls ----------------------------------------
+create or replace function public.save_draft(doc jsonb)
+returns void language plpgsql security invoker set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the admin can edit' using errcode = '42501'; end if;
+  perform public.write_stage('draft', doc);
+end $$;
+
+create or replace function public.discard_draft()
+returns void language plpgsql security invoker set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the admin can edit' using errcode = '42501'; end if;
+  perform public.clear_stage('draft');
+end $$;
+
+-- Save button: everything goes live in one transaction, then the draft is cleared
+create or replace function public.publish(doc jsonb)
+returns void language plpgsql security invoker set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the admin can edit' using errcode = '42501'; end if;
+  perform public.write_stage('published', doc);
+  perform public.clear_stage('draft');
+end $$;
+
+revoke execute on function public.get_content(text) from public;
+grant  execute on function public.get_content(text) to anon, authenticated;
+revoke execute on function public.clear_stage(text), public.write_stage(text, jsonb), public.save_draft(jsonb),
+                           public.discard_draft(), public.publish(jsonb) from public, anon;
+grant  execute on function public.clear_stage(text), public.write_stage(text, jsonb), public.save_draft(jsonb),
+                           public.discard_draft(), public.publish(jsonb) to authenticated;
 
 -- Supabase's own auto-RLS helper (if present) is fired by the system only
 do $$
@@ -100,23 +286,18 @@ begin
   end if;
 end $$;
 
--- 5. Live updates (open tabs of the site refresh when you Save) ---------
-do $$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'site_content'
-  ) then
-    alter publication supabase_realtime add table public.site_content;
-  end if;
-end $$;
+-- 7. The old single-table setup (before 2026-12-05) is no longer used
+drop table if exists public.site_content;
 
 -- =====================================================================
---  6. AFTER you have created your admin user
+--  8. AFTER you have created your admin user
 --     (Authentication → Users → Add user), run this ONE line,
 --     with your admin email in place of the placeholder:
 --
 --  insert into public.admins (user_id)
 --  select id from auth.users where email = 'YOUR_ADMIN_EMAIL'
 --  on conflict do nothing;
+--
+--  The site fills the tables with js/content.js the first time
+--  you sign in to the admin panel.
 -- =====================================================================

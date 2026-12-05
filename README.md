@@ -17,7 +17,7 @@ Open the site's address with **`/adm`** on the end (for example `http://localhos
 - **Download resume:** placeholder for now.
 - **Order:** new items appear first on the site, except Education, which reads oldest to newest with the latest on the right.
 
-> **Database:** content lives in Supabase (connection in [`js/config.js`](js/config.js), tables and security rules in [`supabase/schema.sql`](supabase/schema.sql)). Visitors can only read the published content; only the admin user can change it. If the database can't be reached, the site falls back to `js/content.js`.
+> **Database:** content lives in Supabase (connection in [`js/config.js`](js/config.js), tables and security rules in [`supabase/schema.sql`](supabase/schema.sql)). There is one table per section (`profile`, `marquee_items`, `skills`, `projects`, `certifications`, `education`); each row is either `published` (live) or `draft` (unsaved). Visitors can only read the published content; only the admin user can change it. If the database can't be reached, the site falls back to `js/content.js`.
 > Forgot the passkey? Change the admin user's password in Supabase (Authentication → Users).
 
 ### Starting / backup content
@@ -46,7 +46,7 @@ Then open <http://localhost:5173/> for the site and <http://localhost:5173/adm> 
 | `js/content.js` | Starting / backup content (one placeholder per section) |
 | `js/config.js` | Supabase connection (public URL + publishable key + admin email) |
 | `js/store.js` | Content store: Supabase + local copy, published content and unsaved draft |
-| `supabase/schema.sql` | Database tables and security rules (matches the live project; safe to re-run) |
+| `supabase/schema.sql` | Database: one table per section, security rules and the save/publish functions (matches the live project; safe to re-run) |
 | `js/admin.js` | Admin panel: passkey, tabs, forms |
 | `js/icons.js` | Pixel icon set (drawn from tiny `#` grids) |
 | `js/sphere.js` | Animated teal particle sphere in the background |

@@ -21,11 +21,17 @@
   // Set while this browser has draft edits the database hasn't received yet
   // (e.g. you left for Preview mid-upload). Those always win over the database's copy.
   const PENDING = "portfolio.content.draft.pending";
-  const TABLE = "site_content";
+  // The database keeps one table per section (see supabase/schema.sql)
+  const TABLES = ["profile", "marquee_items", "skills", "projects", "certifications", "education"];
   const clone = (o) => JSON.parse(JSON.stringify(o || {}));
   const arr = (v) => (Array.isArray(v) ? v : []);
   const defaults = clone(window.PORTFOLIO);
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // Compare content regardless of key order (the database returns keys in its own order)
+  const canon = (v) =>
+    Array.isArray(v) ? v.map(canon)
+    : v && typeof v === "object" ? Object.keys(v).sort().reduce((o, k) => ((o[k] = canon(v[k])), o), {})
+    : v;
+  const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 
   // Fill gaps so older saved data (or a half-filled content.js) never breaks the page.
   function normalize(d) {
@@ -104,10 +110,22 @@
   }
   let isAdmin = false;
 
+  // Read one stage ("published" or "draft") as a whole document; null when there is none.
+  // Row ids stay in the database: the site and the admin panel work without them.
+  async function fetchStage(stage) {
+    const { data, error } = await db.rpc("get_content", { p_stage: stage });
+    if (error) throw error;
+    if (!data) return null;
+    ["skills", "projects", "creativeProjects", "certifications", "education"].forEach((k) => {
+      if (Array.isArray(data[k])) data[k] = data[k].map(({ id, ...rest }) => rest);
+    });
+    return data;
+  }
+
   // Bring the database's copy into this browser
-  function takePublished(row) {
-    if (!row || !row.data) return false;
-    const d = shape(row.data);
+  function takePublished(doc) {
+    if (!doc) return false;
+    const d = shape(doc);
     if (same(d, read(PUB))) return false;
     write(PUB, d);
     return true;
@@ -116,22 +134,20 @@
   /** Load the latest content from the database. */
   async function sync() {
     if (!db) return;
-    const { data: rows, error } = await db.from(TABLE).select("id, data");
-    if (error) throw error;
-    const pub = rows.find((r) => r.id === "published");
-    const draft = rows.find((r) => r.id === "draft");
+    const pub = await fetchStage("published");
     let changed = takePublished(pub);
 
     if (isAdmin) {
       // First time: put what this browser has as the live content
       if (!pub) {
-        const { error: e } = await db.from(TABLE).upsert({ id: "published", data: get() });
+        const { error: e } = await db.rpc("publish", { doc: get() });
         if (e) throw e;
       }
+      const draft = isPending() ? null : await fetchStage("draft");
       if (isPending()) {
         pushDraftSoon(0); // this browser's edits are newer: send them, keep them
-      } else if (draft && draft.data) {
-        const d = shape(draft.data);
+      } else if (draft) {
+        const d = shape(draft);
         if (!same(d, read(DRAFT))) {
           if (same(d, get())) drop(DRAFT);
           else write(DRAFT, d);
@@ -163,8 +179,8 @@
     const d = read(DRAFT);
     const sent = JSON.stringify(d);
     const res = d && !same(d, get())
-      ? await db.from(TABLE).upsert({ id: "draft", data: d })
-      : await db.from(TABLE).delete().eq("id", "draft");
+      ? await db.rpc("save_draft", { doc: d })
+      : await db.rpc("discard_draft");
     if (res.error) { console.warn("[store] draft not stored in the database yet:", res.error.message); return; }
     // Received, and nothing new typed meanwhile: the database is up to date
     if (JSON.stringify(read(DRAFT)) === sent) markPending(false);
@@ -173,12 +189,19 @@
   // Live updates: someone pressed Save → every open page of the site refreshes
   function listen() {
     if (!db) return;
-    db.channel("site-content")
-      .on("postgres_changes", { event: "*", schema: "public", table: TABLE }, (p) => {
-        const row = p.new && p.new.id ? p.new : null;
-        if (row && row.id === "published" && takePublished(row)) emit("published");
-      })
-      .subscribe();
+    // A Save rewrites several tables at once: wait for the burst to settle, then re-read
+    let timer = null;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        fetchStage("published")
+          .then((pub) => { if (takePublished(pub)) emit("published"); })
+          .catch((e) => console.warn("[store] live update failed:", e.message));
+      }, 400);
+    };
+    const ch = db.channel("site-content");
+    TABLES.forEach((table) => ch.on("postgres_changes", { event: "*", schema: "public", table }, refresh));
+    ch.subscribe();
   }
 
   /* ---------------------------------------------------------------------
@@ -201,10 +224,9 @@
       clearTimeout(pushTimer);
       pushTimer = null;
       await pushing.catch(() => {});
-      const { error } = await db.from(TABLE).upsert({ id: "published", data: d });
+      // One database call: rewrites every section's table and clears the draft
+      const { error } = await db.rpc("publish", { doc: d });
       if (error) throw error;
-      const { error: e2 } = await db.from(TABLE).delete().eq("id", "draft");
-      if (e2) console.warn("[store] old draft not cleared:", e2.message);
     }
     write(PUB, d);
     drop(DRAFT);
