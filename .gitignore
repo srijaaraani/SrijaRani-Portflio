@@ -1,0 +1,6 @@
+# Local editor / assistant settings
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

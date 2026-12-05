@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin — Portfolio</title>
+  <meta name="theme-color" content="#F3F4F4" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%234B6B7C'/%3E%3Cpath d='M2 2h4v1H2zM2 3h1v1H2zM2 4h4v1H2zM5 5h1v1H5zM2 6h4v1H2z' fill='%23F3F4F4'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&family=Silkscreen&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <!-- Same saved theme as the website, applied before paint -->
+  <script>
+    (function () {
+      var t = "light";
+      try { t = localStorage.getItem("theme") || "light"; } catch (e) {}
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body class="adm">
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ================= PASSKEY GATE ================= -->
+  <main class="gate" id="gate">
+    <form class="gate__card" id="gate-form" autocomplete="off" novalidate>
+      <span class="gate__mark" data-initials>SR</span>
+      <h1 class="gate__title" id="gate-title">Admin</h1>
+      <p class="gate__sub" id="gate-sub">Enter your passkey to continue.</p>
+
+      <label class="field">
+        <span class="field__label">Passkey</span>
+        <input class="input" type="password" id="pk" required minlength="6" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="field" id="pk2-wrap" hidden>
+        <span class="field__label">Confirm passkey</span>
+        <input class="input" type="password" id="pk2" minlength="6" autocomplete="off" spellcheck="false" />
+      </label>
+
+      <p class="gate__error" id="gate-error" role="alert"></p>
+      <button class="btn btn--primary gate__btn" type="submit"><i data-px="lock"></i><span id="gate-btn-label">Unlock</span></button>
+      <p class="gate__note" id="gate-note"></p>
+    </form>
+  </main>
+
+  <!-- ================= ADMIN APP ================= -->
+  <div class="app" id="app" hidden>
+    <header class="topbar">
+      <div class="topbar__brand">
+        <span class="nav__logo-mark" data-initials>SR</span>
+        <div>
+          <p class="topbar__title">Portfolio admin</p>
+          <p class="topbar__status" id="status" aria-live="polite">All changes saved</p>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <a class="btn btn--ghost btn--sm" id="preview-link" href="../?preview" target="_blank" rel="noopener" title="Opens a preview that includes unsaved changes"><span>Preview</span><i data-px="arrowUpRight"></i></a>
+        <button class="theme-toggle theme-toggle--inline" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+          <i data-px="moon" class="i-moon"></i><i data-px="sun" class="i-sun"></i>
+        </button>
+        <button class="btn btn--ghost btn--sm" type="button" id="lock"><i data-px="lock"></i><span>Lock</span></button>
+        <button class="btn btn--primary btn--sm save-btn" type="button" id="save" disabled><i data-px="check"></i><span>Saved</span></button>
+      </div>
+    </header>
+
+    <!-- Section tabs -->
+    <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+
+    <main class="panels-wrap" id="panels"></main>
+
+    <footer class="adm-foot">
+      <div class="adm-foot__actions">
+        <button class="btn btn--ghost btn--sm btn--danger" type="button" id="reset" disabled><span>Reset to last saved</span></button>
+        <button class="btn btn--ghost btn--sm" type="button" id="resume"><i data-px="download"></i><span>Download resume</span></button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Lock with unsaved changes -->
+  <div class="modal" id="lock-modal" hidden>
+    <div class="modal__card" role="alertdialog" aria-modal="true" aria-labelledby="lock-title" aria-describedby="lock-desc">
+      <span class="modal__icon"><i data-px="lock"></i></span>
+      <h2 class="modal__title" id="lock-title">You have unsaved changes</h2>
+      <p class="modal__text" id="lock-desc">Save them to the website before locking, or discard them. Cancel to keep editing.</p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost btn--sm" type="button" id="lock-cancel"><span>Cancel</span></button>
+        <button class="btn btn--ghost btn--sm btn--danger" type="button" id="lock-discard"><span>Discard &amp; lock</span></button>
+        <button class="btn btn--primary btn--sm" type="button" id="lock-save"><i data-px="check"></i><span>Save &amp; lock</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script src="../js/content.js" defer></script>
+  <script src="../js/icons.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="../js/config.js" defer></script>
+  <script src="../js/store.js" defer></script>
+  <script src="../js/admin.js" defer></script>
+</body>
+</html>

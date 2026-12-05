@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Srija Rani — Portfolio</title>
+  <meta name="description" content="Portfolio of Srija Rani: projects, skills, certifications and education." />
+  <meta name="theme-color" content="#F3F4F4" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' rx='0' fill='%234B6B7C'/%3E%3Cpath d='M2 2h4v1H2zM2 3h1v1H2zM2 4h4v1H2zM5 5h1v1H5zM2 6h4v1H2z' fill='%23F3F4F4'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&family=Silkscreen&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Apply the saved theme before the page paints (no flash) -->
+  <script>
+    (function () {
+      var t = "light";
+      try { t = localStorage.getItem("theme") || "light"; } catch (e) {}
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <!-- Animated particle sphere (decorative) -->
+  <canvas id="sphere" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <a class="skip-link" href="#highlights">Skip to content</a>
+
+  <!-- Light / dark theme switch -->
+  <button class="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+    <i data-px="moon" class="i-moon"></i><i data-px="sun" class="i-sun"></i>
+  </button>
+
+  <!-- ================= FLOATING NAV ================= -->
+  <header class="nav-wrap is-hidden" inert>
+    <nav class="nav" aria-label="Main">
+      <a href="#about" class="nav__logo" data-link aria-label="Back to start">
+        <span class="nav__logo-mark" data-initials>SR</span>
+      </a>
+      <ul class="nav__links" id="nav-links">
+        <li><a href="#about" data-link data-nav="about">About</a></li>
+        <li><a href="#skills" data-link data-nav="skills">Skills</a></li>
+        <li><a href="#projects" data-link data-nav="projects">Projects</a></li>
+        <li><a href="#certifications" data-link data-nav="certifications">Certifications</a></li>
+        <li><a href="#education" data-link data-nav="education">Education</a></li>
+      </ul>
+      <a href="#connect" class="nav__connect" data-link data-nav="connect">
+        <span>Connect</span><i data-px="arrowRight"></i>
+      </a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <i data-px="menu" class="i-open"></i><i data-px="close" class="i-close"></i>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= HERO / ABOUT ================= -->
+    <section class="hero" id="about" data-section="about" aria-label="About me">
+      <div class="container hero__body">
+        <p class="eyebrow reveal"><span class="dot-live"></span><span data-bind="status"></span></p>
+
+        <h1 class="hero__name" aria-label="">
+          <span class="hero__name-line" data-speed="0.06"><span class="split" data-bind="firstName"></span></span>
+          <span class="hero__name-line hero__name-line--2" data-speed="0.12"><span class="split" data-bind="lastName"></span></span>
+        </h1>
+
+        <div class="hero__info">
+          <p class="hero__tagline reveal" data-bind="tagline"></p>
+          <div class="hero__right">
+            <p class="hero__desc reveal" data-bind="description"></p>
+            <div class="hero__ctas reveal">
+              <a href="#highlights" class="btn btn--primary" data-link>
+                <span>Wanna know more?</span><i data-px="arrowDown"></i>
+              </a>
+              <a class="btn btn--icon" data-href="github" target="_blank" rel="noopener" aria-label="GitHub profile">
+                <i data-px="github"></i>
+              </a>
+              <a class="btn btn--icon" data-href="mailto" aria-label="Send me an email">
+                <i data-px="mail"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MARQUEE ================= -->
+    <section class="marquee" id="highlights" aria-label="Skills and interests">
+      <div class="marquee__row" data-marquee="all" data-dir="-1"></div>
+    </section>
+
+    <!-- ================= SKILLS ================= -->
+    <section class="section" id="skills" data-section="skills">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__index reveal"><span class="pxfont">02</span><span class="line"></span><span>Skill stack</span></p>
+          <h2 class="section__title reveal">Tools &amp; craft I<br /><em>bring to the table.</em></h2>
+        </header>
+        <div class="skills-grid" data-render="skills"></div>
+      </div>
+    </section>
+
+    <!-- ================= PROJECTS ================= -->
+    <section class="section" id="projects" data-section="projects">
+      <div class="container">
+        <header class="section__head section__head--split">
+          <div>
+            <p class="section__index reveal"><span class="pxfont">03</span><span class="line"></span><span>Selected work</span></p>
+            <h2 class="section__title reveal">Things I've<br /><em>built &amp; made.</em></h2>
+          </div>
+
+          <div class="switch reveal" role="tablist" aria-label="Project type">
+            <span class="switch__knob" aria-hidden="true"></span>
+            <button class="switch__opt is-active" role="tab" aria-selected="true" aria-controls="panel-projects" id="tab-projects" data-tab="projects">
+              Projects
+            </button>
+            <button class="switch__opt" role="tab" aria-selected="false" aria-controls="panel-creative" id="tab-creative" data-tab="creative" tabindex="-1">
+              Creative Projects
+            </button>
+          </div>
+        </header>
+
+        <div class="panels">
+          <div class="panel is-active" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects">
+            <div class="projects-grid" data-render="projects"></div>
+          </div>
+          <div class="panel" id="panel-creative" role="tabpanel" aria-labelledby="tab-creative" hidden>
+            <div class="projects-grid" data-render="creativeProjects"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CERTIFICATIONS ================= -->
+    <section class="section" id="certifications" data-section="certifications">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__index reveal"><span class="pxfont">04</span><span class="line"></span><span>Certifications</span></p>
+          <h2 class="section__title reveal">Proof of<br /><em>continuous learning.</em></h2>
+        </header>
+        <ol class="cert-list" data-render="certifications"></ol>
+      </div>
+    </section>
+
+    <!-- ================= EDUCATION ================= -->
+    <section class="section" id="education" data-section="education">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__index reveal"><span class="pxfont">05</span><span class="line"></span><span>Education</span></p>
+          <h2 class="section__title reveal">The journey<br /><em>so far.</em></h2>
+        </header>
+        <div class="journey" data-render="education"></div>
+      </div>
+    </section>
+
+    <!-- ================= CONNECT ================= -->
+    <section class="section connect" id="connect" data-section="connect">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__index reveal"><span class="pxfont">06</span><span class="line"></span><span>Connect</span></p>
+        </header>
+
+        <div class="connect__card reveal">
+          <h2 class="connect__title">Let's make something<br /><em>thoughtful together.</em></h2>
+          <p class="connect__sub">Have a role, a project or just a hello? My inbox is always open.</p>
+
+          <div class="connect__email">
+            <a class="connect__address" data-href="mailto" data-bind="email"></a>
+            <button class="btn btn--ghost copy-btn" type="button" aria-label="Copy email address">
+              <span class="copy-btn__icons"><i data-px="copy" class="i-copy"></i><i data-px="check" class="i-check"></i></span>
+              <span class="copy-btn__label">Copy email</span>
+            </button>
+          </div>
+
+          <div class="connect__actions">
+            <a class="btn btn--primary" data-href="mailto"><i data-px="mail"></i><span>Send an email</span></a>
+            <a class="btn btn--ghost" data-href="github" target="_blank" rel="noopener"><i data-px="github"></i><span>GitHub</span><i data-px="arrowUpRight" class="i-sm"></i></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p class="footer__name"><span data-bind="fullName"></span><sup>©<span data-year></span></sup></p>
+      <p class="footer__mid">A creative polymath</p>
+    </div>
+  </footer>
+
+  <!-- Back to top -->
+  <button class="to-top" type="button" aria-label="Back to top">
+    <svg class="to-top__ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" /></svg>
+    <i data-px="arrowUp"></i>
+  </button>
+
+  <!-- Toast -->
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Smooth scrolling library (falls back to native scrolling if it can't load) -->
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
+  <script src="js/content.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/icons.js" defer></script>
+  <script src="js/sphere.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>
