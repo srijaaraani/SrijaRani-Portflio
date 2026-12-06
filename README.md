@@ -41,6 +41,7 @@ Then open <http://localhost:5173/> for the site and <http://localhost:5173/adm> 
 | --- | --- |
 | `index.html` | Page structure |
 | `adm/index.html` | Admin panel |
+| `assets/favicon_light.svg`, `assets/favicon_dark.svg` | Browser tab icons (site and admin panel) for a light / dark browser. To change them, replace the files and keep the names |
 | `css/style.css` | All styling: colours (light and dark) are at the top as variables |
 | `css/admin.css` | Admin panel styling, built on the same variables |
 | `js/content.js` | Starting / backup content (one placeholder per section) |
