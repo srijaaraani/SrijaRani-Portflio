@@ -12,6 +12,20 @@
   const icon = (n, c) => window.pixelIcon(n, c);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // A reload (pull-to-refresh, Ctrl+R) always starts at the hero: the browser must not
+  // restore the old scroll position, and a leftover #section is dropped from the address.
+  // Back/Forward still returns you to where you were (saved on leaving, restored in Start).
+  const navType = ((performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}).type;
+  const SCROLL_KEY = "portfolio.scroll:" + location.pathname + location.search;
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  if (navType === "reload") {
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("pagehide", () => {
+    try { sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY))); } catch (_) {}
+  });
+
   const esc = (s = "") =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
@@ -641,12 +655,19 @@
     onResize();
     requestAnimationFrame(raf);
     requestAnimationFrame(() => document.body.classList.add("is-loaded"));
-    // Land on the right section if the URL has a #hash. Not when coming back with the
-    // browser's Back/Forward: the hash may be from an earlier nav click, and the browser
-    // already puts you back where you were.
-    const nav0 = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-    const cameBack = nav0 && nav0.type === "back_forward";
-    if (!cameBack && location.hash && $(location.hash)) setTimeout(() => scrollToTarget(location.hash), 300);
+    const jumpTo = (y) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y));
+    if (navType === "reload") {
+      // Reload: always the hero
+      jumpTo(0);
+    } else if (navType === "back_forward") {
+      // Back/Forward: put you back where you were (the hash may be from an earlier nav click)
+      let y = 0;
+      try { y = parseInt(sessionStorage.getItem(SCROLL_KEY), 10) || 0; } catch (_) {}
+      if (y) setTimeout(() => jumpTo(y), 300);
+    } else if (location.hash && $(location.hash)) {
+      // Opened from a link with a #section: land on it
+      setTimeout(() => scrollToTarget(location.hash), 300);
+    }
   };
   if (document.fonts && document.fonts.ready) {
     Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(start);
