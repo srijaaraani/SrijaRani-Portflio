@@ -55,8 +55,7 @@ Then open <http://localhost:5173/> for the site and <http://localhost:5173/adm> 
 | `js/main.js` | Rendering, smooth scroll, nav, tabs, marquee, copy-email, theme |
 | `scripts/serve.js` | Tiny local dev server |
 | `middleware.js` | Link previews: for sharing bots (WhatsApp, LinkedIn, …) fills the description with the live hero subtitle (runs on Vercel) |
-| `assets/og-image.png` | Link-preview thumbnail, made from `favicon_dark.ico`. After replacing the favicon, run `node scripts/make-og-image.js` |
-| `scripts/make-og-image.js` | Rebuilds `assets/og-image.png` from the dark favicon |
+| `assets/sharetb.png` | Link-preview thumbnail shown when the site is shared. To change it, replace the file and keep the name (square PNG, e.g. 1080 × 1080, under 500 KB) |
 
 ## Publishing (Vercel)
 
