@@ -20,6 +20,11 @@
   const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v || "");
   const gmailTo = (e) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(e)}`;
   const contactEmail = () => (isEmail(p.email) ? p.email.trim() : "");
+  // Resume: the Google Drive link itself (opens the file in Drive, where visitors can download it)
+  const resumeHref = (u) => {
+    const url = String(u || "").trim();
+    return /^https:\/\/(drive|docs)\.google\.com\//.test(url) ? url : "";
+  };
 
   /* ------------------------------------------------------------------
      1–2. Render all content (runs on load, and again whenever the
@@ -49,6 +54,8 @@
   addr.textContent = email;
   addr.href = email ? gmailTo(email) : "#";
   $(".connect__email").hidden = !email;
+  // Resume button: downloads the file set in the admin panel (Update Resume)
+  $(".resume-btn").href = resumeHref(p.resume) || "#";
   if (fullName) document.title = `${fullName} — Portfolio`;
 
   // Split the big name into letters for the intro animation
@@ -239,6 +246,52 @@
     })
   );
 
+  // SR logo (fixed, top-left). It no longer scrolls anywhere:
+  //  - click / tap: a little bubble points to the back-to-top arrow (only while that arrow is showing)
+  //  - press and hold: opens the admin panel (/adm still works too)
+  const logo = $(".logo-float");
+  const bubble = $(".logo-bubble");
+  if (logo && bubble) {
+    const HOLD_MS = 650; // how long to hold
+    const arrow = $(".to-top");
+    let holdTimer = 0, hideTimer = 0;
+    let startX = 0, startY = 0, held = false;
+
+    const cancelHold = () => { clearTimeout(holdTimer); holdTimer = 0; };
+    const showBubble = () => {
+      bubble.textContent = "Click the arrow in the bottom!";
+      void bubble.offsetWidth; // let it render once, so the pop-in animates
+      bubble.classList.add("is-shown");
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => bubble.classList.remove("is-shown"), 2600);
+    };
+
+    logo.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      held = false;
+      cancelHold();
+      startX = e.clientX; startY = e.clientY;
+      try { logo.setPointerCapture(e.pointerId); } catch (_) {}
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        held = true;
+        bubble.classList.remove("is-shown");
+        location.href = "/adm/";
+      }, HOLD_MS);
+    });
+    logo.addEventListener("pointermove", (e) => {
+      if (holdTimer && Math.hypot(e.clientX - startX, e.clientY - startY) > 12) cancelHold();
+    });
+    ["pointerup", "pointercancel"].forEach((t) => logo.addEventListener(t, cancelHold));
+    logo.addEventListener("contextmenu", (e) => e.preventDefault()); // no long-press menu on phones
+
+    logo.addEventListener("click", () => {
+      if (held) { held = false; return; }
+      // in the hero there is no arrow (and you're already at the top), so no bubble
+      if (arrow && arrow.classList.contains("is-visible")) showBubble();
+    });
+  }
+
   /* ------------------------------------------------------------------
      4. Nav: mobile menu, active section, hide on scroll down
      ------------------------------------------------------------------ */
@@ -308,6 +361,10 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove("is-on"), 2200);
   };
+  // Resume button before a resume is set: say so instead of jumping to the top
+  $(".resume-btn").addEventListener("click", (e) => {
+    if (!resumeHref(p.resume)) { e.preventDefault(); showToast("No resume to download yet"); }
+  });
   const copyBtn = $(".copy-btn");
   copyBtn.addEventListener("click", async () => {
     const email = contactEmail();

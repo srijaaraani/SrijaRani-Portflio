@@ -973,7 +973,55 @@
     });
   });
 
-  $("#resume").addEventListener("click", () => toast("Resume download is coming soon"));
+  // Update Resume: store a Google Drive link (the site turns it into a download)
+  const resumeModal = $("#resume-modal");
+  const resumeForm = $(".resume-form", resumeModal);
+  const resumeInput = $("#resume-url");
+  const resumeErr = $('[data-error="url"]', resumeModal);
+  const isDriveLink = (u) => /^https:\/\/(drive|docs)\.google\.com\/(file\/d\/|document\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)[\w-]{20,}/.test(u);
+  let resumeFocus = null;
+  function openResumeModal() {
+    resumeFocus = document.activeElement;
+    const cur = (data.profile && data.profile.resume) || "";
+    resumeInput.value = cur;
+    resumeErr.textContent = "";
+    resumeInput.classList.remove("is-invalid");
+    $("#resume-open").hidden = !cur;
+    $("#resume-open").href = cur || "#";
+    $("#resume-remove").hidden = !cur;
+    resumeModal.hidden = false;
+    requestAnimationFrame(() => resumeModal.classList.add("is-on"));
+    resumeInput.focus();
+  }
+  function closeResumeModal() {
+    resumeModal.classList.remove("is-on");
+    resumeModal.hidden = true;
+    if (resumeFocus && resumeFocus.focus) resumeFocus.focus();
+  }
+  function setResume(url, msg) {
+    data.profile = { ...data.profile, resume: url };
+    save(msg);
+    closeResumeModal();
+  }
+  $("#resume").addEventListener("click", openResumeModal);
+  $("#resume-cancel").addEventListener("click", closeResumeModal);
+  $("#resume-remove").addEventListener("click", () => setResume("", "Resume removed · press Save to publish"));
+  resumeForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const url = resumeInput.value.trim();
+    if (!url) { setResume("", "Resume removed · press Save to publish"); return; }
+    if (!isDriveLink(url)) {
+      resumeErr.textContent = "Paste a Google Drive file link, like https://drive.google.com/file/d/…/view";
+      resumeInput.classList.add("is-invalid");
+      return;
+    }
+    setResume(url, "Resume updated · press Save to publish");
+  });
+  resumeInput.addEventListener("input", () => { resumeErr.textContent = ""; resumeInput.classList.remove("is-invalid"); });
+  resumeModal.addEventListener("click", (e) => { if (e.target === resumeModal) closeResumeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !resumeModal.hidden) closeResumeModal();
+  });
 
   // Preview: first put everything typed so far into the draft, so it shows
   $("#preview-link").addEventListener("click", () => {

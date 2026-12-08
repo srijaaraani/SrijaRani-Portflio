@@ -4,7 +4,7 @@
 --  Safe to run again: Supabase dashboard → SQL Editor → New query → Run.
 --
 --  Structure: one table per section of the site
---    profile         : name, tagline, about text, location, status, email
+--    profile         : name, tagline, about text, location, status, email, resume (Google Drive link)
 --    marquee_items   : the scrolling skill chips
 --    skills          : "What I do" cards
 --    projects        : projects AND creative projects (column `category`)
@@ -73,8 +73,10 @@ create table if not exists public.profile (
   location    text not null default '',
   status      text not null default '',
   email       text not null default '',
+  resume      text not null default '',
   updated_at  timestamptz not null default now()
 );
+alter table public.profile add column if not exists resume text not null default ''; -- added 2026-12-08
 
 create table if not exists public.marquee_items (
   id       uuid not null default gen_random_uuid(),
@@ -184,7 +186,7 @@ returns jsonb language sql stable security invoker set search_path = public as $
     'profile', jsonb_build_object(
       'firstName', p.first_name, 'lastName', p.last_name, 'initials', p.initials,
       'tagline', p.tagline, 'description', p.description, 'location', p.location,
-      'status', p.status, 'email', p.email),
+      'status', p.status, 'email', p.email, 'resume', p.resume),
     'marquee', jsonb_build_object(
       'stack', coalesce((select jsonb_agg(m.label order by m.position) from public.marquee_items m where m.stage = p_stage), '[]'::jsonb),
       'other', '[]'::jsonb),
@@ -225,11 +227,11 @@ begin
   if p_stage not in ('draft','published') then raise exception 'bad stage %', p_stage; end if;
   perform public.clear_stage(p_stage);
 
-  insert into public.profile (stage, first_name, last_name, initials, tagline, description, location, status, email)
+  insert into public.profile (stage, first_name, last_name, initials, tagline, description, location, status, email, resume)
   values (p_stage,
     coalesce(doc #>> '{profile,firstName}', ''), coalesce(doc #>> '{profile,lastName}', ''), coalesce(doc #>> '{profile,initials}', ''),
     coalesce(doc #>> '{profile,tagline}', ''), coalesce(doc #>> '{profile,description}', ''), coalesce(doc #>> '{profile,location}', ''),
-    coalesce(doc #>> '{profile,status}', ''), coalesce(doc #>> '{profile,email}', ''));
+    coalesce(doc #>> '{profile,status}', ''), coalesce(doc #>> '{profile,email}', ''), coalesce(doc #>> '{profile,resume}', ''));
 
   insert into public.marquee_items (stage, position, label)
   select p_stage, (i - 1)::int, v #>> '{}'

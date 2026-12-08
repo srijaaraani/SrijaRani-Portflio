@@ -79,9 +79,31 @@
     <footer class="adm-foot">
       <div class="adm-foot__actions">
         <button class="btn btn--ghost btn--sm btn--danger" type="button" id="reset" disabled><span>Reset to last saved</span></button>
-        <button class="btn btn--ghost btn--sm" type="button" id="resume"><i data-px="download"></i><span>Download resume</span></button>
+        <button class="btn btn--ghost btn--sm" type="button" id="resume"><i data-px="download"></i><span>Update Resume</span></button>
       </div>
     </footer>
+  </div>
+
+  <!-- Update Resume: a Google Drive link to the resume file -->
+  <div class="modal" id="resume-modal" hidden>
+    <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="resume-title" aria-describedby="resume-desc">
+      <span class="modal__icon modal__icon--plain"><i data-px="download"></i></span>
+      <h2 class="modal__title" id="resume-title">Update Resume</h2>
+      <p class="modal__text" id="resume-desc">Paste the Google Drive link to your resume. In Drive, set sharing to “Anyone with the link”, then use Copy link. The site’s “Resume” button opens it in Drive, where visitors can view and download it.</p>
+      <form class="form resume-form" novalidate>
+        <label class="field" for="resume-url">
+          <span class="field__label">Google Drive link</span>
+          <input class="input" id="resume-url" name="url" type="url" placeholder="https://drive.google.com/file/d/…/view" autocomplete="off" />
+          <span class="field__error" data-error="url"></span>
+        </label>
+        <a class="resume-form__open" id="resume-open" href="#" target="_blank" rel="noopener noreferrer" hidden>Open the current file</a>
+        <div class="modal__actions">
+          <button class="btn btn--ghost btn--sm btn--danger" type="button" id="resume-remove" hidden><span>Remove</span></button>
+          <button class="btn btn--ghost btn--sm" type="button" id="resume-cancel"><span>Cancel</span></button>
+          <button class="btn btn--primary btn--sm" type="submit"><i data-px="check"></i><span>Use this file</span></button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Lock with unsaved changes -->

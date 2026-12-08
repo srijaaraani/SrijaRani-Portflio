@@ -25,6 +25,8 @@ window.PORTFOLIO = {
     status: "Open to opportunities",
     // Connect: shown as the address, used by "Copy email" and the email buttons
     email: "srijaa.raani@gmail.com",
+    // "Download resume" button: a Google Drive link to the file (set in the admin panel)
+    resume: "",
   },
 
   /* ---------------- CONNECT LINKS (buttons in Connect + icons in the hero) ----------------

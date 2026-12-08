@@ -15,7 +15,7 @@ Open the site's address with **`/adm`** on the end (for example `http://localhos
 - **Lock:** asks first if there are unsaved changes (Save & lock, Discard & lock, or Cancel). You stay signed in for that browser tab (Preview, Back and reload included) until you press Lock or close the tab.
 - **Preview:** the header button opens `/?preview`, which shows the draft live and has a small "Preview" badge. The normal site keeps showing the last saved version.
 - **Reset to last saved:** throws the draft away (click twice to confirm).
-- **Download resume:** placeholder for now.
+- **Download resume:** in the admin panel, press **Update Resume** and paste the Google Drive link to your resume (sharing set to "Anyone with the link"), then Save. The site always shows a "Resume" button (same colours as the SR logo) next to the theme button, which opens the file in Google Drive; until a link is set, clicking it says "No resume to download yet".
 - **Order:** new items appear first on the site, except Education, which reads oldest to newest with the latest on the right.
 
 > **Database:** content lives in Supabase (connection in [`js/config.js`](js/config.js), tables and security rules in [`supabase/schema.sql`](supabase/schema.sql)). There is one table per section (`profile`, `marquee_items`, `skills`, `projects`, `certifications`, `education`, `connect_links`); each row is either `published` (live) or `draft` (unsaved). Visitors can only read the published content; only the admin user can change it. If the database can't be reached, the site falls back to `js/content.js`.

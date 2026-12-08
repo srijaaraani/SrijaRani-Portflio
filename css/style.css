@@ -205,7 +205,29 @@ ul, ol { list-style: none; }
     0 3px 8px -3px rgb(var(--shadow) / 0.12);
 }
 
-.nav__logo { display: grid; place-items: center; }
+/* Resume button (fixed, just left of the theme button; same colours as the SR logo) */
+.resume-btn {
+  position: fixed;
+  top: clamp(0.6rem, 1.5vw, 1rem);
+  right: calc(var(--gutter) + 2.6rem + 0.5rem);
+  z-index: 55;
+  height: 2.6rem;
+  padding: 0 0.95rem 0 1.1rem;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  border: 0;
+  box-shadow: 0 8px 24px -14px rgb(var(--shadow) / 0.35);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.4s var(--ease);
+}
+.resume-btn:hover { background: var(--teal); }
+.resume-btn .px { --u: 1px; }
+
+/* SR mark, also used in the admin panel's header */
 .nav__logo-mark {
   display: grid; place-items: center;
   width: 2rem; height: 2rem;
@@ -217,7 +239,72 @@ ul, ol { list-style: none; }
   letter-spacing: 0.04em;
   transition: background 0.4s var(--ease), transform 0.5s var(--ease);
 }
-.nav__logo:hover .nav__logo-mark { background: var(--teal); transform: rotate(-8deg); }
+
+/* SR logo (fixed, top-left, always visible: mirrors the theme button) */
+.logo-float {
+  position: fixed;
+  top: clamp(0.6rem, 1.5vw, 1rem);
+  left: var(--gutter);
+  z-index: 55;
+  width: 2.6rem; height: 2.6rem;
+  padding: 0;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: transparent;
+  border: 0;
+  box-shadow: 0 8px 24px -14px rgb(var(--shadow) / 0.35);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.logo-float__mark {
+  display: grid; place-items: center;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--pixel);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  transition: background 0.4s var(--ease), transform 0.5s var(--ease);
+}
+.logo-float:hover .logo-float__mark { background: var(--teal); transform: rotate(-8deg); }
+
+/* Little chat bubble next to the logo */
+.logo-bubble {
+  position: fixed;
+  top: calc(clamp(0.6rem, 1.5vw, 1rem) + 1.3rem);
+  left: calc(var(--gutter) + 2.6rem + 0.75rem);
+  z-index: 56;
+  padding: 0.55rem 0.9rem;
+  border-radius: 16px 16px 16px 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 12px 28px -12px rgb(var(--shadow) / 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-50%) translateX(-6px) scale(0.85);
+  transform-origin: left center;
+  transition: opacity 0.25s var(--ease), transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.logo-bubble::before {
+  content: "";
+  position: absolute;
+  left: -5px; top: 50%;
+  width: 12px; height: 12px;
+  border-radius: 2px;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+.logo-bubble.is-shown { opacity: 1; transform: translateY(-50%); }
+.logo-bubble:empty { display: none; }
 
 .nav__links { display: flex; align-items: center; gap: 0.1rem; }
 .nav__links a {
@@ -928,18 +1015,22 @@ ul, ol { list-style: none; }
   width: 2.75rem; height: 2.75rem;
   border-radius: 50%;
   display: grid; place-items: center;
-  background: rgb(var(--glass) / 0.92);
-  border: 1px solid var(--glass-edge);
-  box-shadow: 0 10px 30px -12px rgb(var(--shadow) / 0.25);
+  /* opposite of the page: dark in light theme, light in dark theme */
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid var(--ink);
+  box-shadow: 0 10px 30px -12px rgb(var(--shadow) / 0.35);
   opacity: 0;
   transform: translateY(16px) scale(0.9);
   pointer-events: none;
   transition: opacity 0.5s var(--ease), transform 0.5s var(--ease), background 0.35s var(--ease), color 0.35s var(--ease);
 }
 .to-top.is-visible { opacity: 1; transform: none; pointer-events: auto; }
-.to-top:hover { background: var(--ink); color: var(--bg); }
+.to-top:hover { background: var(--teal); border-color: var(--teal); color: var(--bg); }
 .to-top .px { --u: 1px; transition: transform 0.4s var(--ease); }
 .to-top:hover .px { transform: translateY(-3px); }
+/* Floating "@" Connect button: small screens only, sits above the arrow and shows with it */
+.connect-fab { display: none; }
 .to-top__ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .to-top__ring circle {
   fill: none;
@@ -1013,8 +1104,41 @@ ul, ol { list-style: none; }
   .nav__links a.is-active::after { transform: translateY(-50%) scale(1); }
   /* SR at the left edge; Connect + menu end right beside the theme button */
   .nav { width: 100%; }
-  .nav-wrap { justify-content: flex-start; padding-right: calc(var(--gutter) + 3.1rem); }
-  .nav__connect { margin-left: auto; }
+  /* the menu button stands alone, right of the SR logo; Connect moves to the floating "@" */
+  .nav { width: auto; padding: 0; background: none; border: 0; box-shadow: none; }
+  .nav__connect { display: none; }
+  .nav__toggle {
+    width: 2.6rem; height: 2.6rem;
+    background: rgb(var(--glass) / 0.92);
+    border: 1px solid var(--line-2);
+    box-shadow: 0 8px 24px -14px rgb(var(--shadow) / 0.35);
+  }
+  .nav__links { right: auto; width: min(16rem, calc(100vw - 2 * var(--gutter) - 3.1rem)); }
+  .connect-fab {
+    position: fixed;
+    right: clamp(1rem, 2.5vw, 2rem);
+    bottom: calc(max(clamp(1rem, 2.5vw, 2rem), env(safe-area-inset-bottom)) + 2.75rem + 0.6rem);
+    z-index: 40;
+    width: 2.75rem; height: 2.75rem;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--teal);
+    color: #fff;
+    border: 1px solid var(--teal);
+    box-shadow: 0 6px 18px -8px rgba(75, 107, 124, 0.9);
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1;
+    opacity: 0;
+    transform: translateY(16px) scale(0.9);
+    pointer-events: none;
+    transition: opacity 0.5s var(--ease), transform 0.5s var(--ease), background 0.35s var(--ease), border-color 0.35s var(--ease);
+  }
+  .to-top.is-visible ~ .connect-fab { opacity: 1; transform: none; pointer-events: auto; }
+  .connect-fab:hover { background: var(--teal-hover); border-color: var(--teal-hover); }
+  .nav-wrap { justify-content: flex-start; padding-left: calc(var(--gutter) + 3.1rem); padding-right: calc(var(--gutter) + 3.1rem); }
+  /* make room for the resume button */
+  .nav-wrap { padding-right: calc(var(--gutter) + 3.1rem + var(--resume-w, 6.5rem)); }
 
   .hero__info { grid-template-columns: 1fr; }
   .hero__tagline { max-width: 22ch; }
@@ -1053,6 +1177,19 @@ ul, ol { list-style: none; }
   .connect__email .copy-btn { width: 100%; }
   .connect__actions .btn { flex: 1 1 auto; }
 
+}
+
+@media (max-width: 400px) {
+  /* compact Resume button, so the nav pill keeps its room */
+  .resume-btn { padding: 0 0.7rem 0 0.8rem; gap: 0.35rem; font-size: 0.75rem; }
+  .nav-wrap { --resume-w: 5.75rem; }
+}
+
+@media (max-width: 340px) {
+  /* tiniest phones: no room for the word, just the download icon */
+  .resume-btn { width: 2.6rem; padding: 0; justify-content: center; }
+  .resume-btn span { display: none; }
+  .nav-wrap { --resume-w: 3.1rem; }
 }
 
 @media (max-width: 380px) {

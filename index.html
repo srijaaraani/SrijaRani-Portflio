@@ -51,12 +51,20 @@
     <i data-px="moon" class="i-moon"></i><i data-px="sun" class="i-sun"></i>
   </button>
 
+  <!-- Resume (fixed, left of the theme button, always shown). Opens the Google Drive file set in the admin panel -->
+  <a class="resume-btn" href="#" aria-label="Resume (opens in Google Drive)">
+    <span>Resume</span><i data-px="arrowUpRight"></i>
+  </a>
+
+  <!-- SR logo (fixed, top-left). Tap: hint bubble (outside the hero). Press and hold: admin panel -->
+  <button class="logo-float" type="button" aria-label="Srija Rani">
+    <span class="logo-float__mark" data-initials>SR</span>
+  </button>
+  <span class="logo-bubble" role="status" aria-live="polite"></span>
+
   <!-- ================= FLOATING NAV ================= -->
   <header class="nav-wrap is-hidden" inert>
     <nav class="nav" aria-label="Main">
-      <a href="#about" class="nav__logo" data-link aria-label="Back to start">
-        <span class="nav__logo-mark" data-initials>SR</span>
-      </a>
       <ul class="nav__links" id="nav-links">
         <li><a href="#about" data-link data-nav="about">About</a></li>
         <li><a href="#skills" data-link data-nav="skills">Skills</a></li>
@@ -110,7 +118,7 @@
       <div class="container">
         <header class="section__head">
           <p class="section__index reveal"><span class="pxfont">02</span><span class="line"></span><span>Skill stack</span></p>
-          <h2 class="section__title reveal">Tools &amp; craft I<br /><em>bring to the table.</em></h2>
+          <h2 class="section__title reveal">What I<br /><em>work with.</em></h2>
         </header>
         <div class="skills-grid" data-render="skills"></div>
       </div>
@@ -206,6 +214,8 @@
     <svg class="to-top__ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" /></svg>
     <i data-px="arrowUp"></i>
   </button>
+  <!-- Connect, as a floating "@" above the back-to-top arrow (small screens only, where the nav is a menu) -->
+  <a href="#connect" class="connect-fab" data-link aria-label="Connect">@</a>
 
   <!-- Toast -->
   <div class="toast" role="status" aria-live="polite"></div>
