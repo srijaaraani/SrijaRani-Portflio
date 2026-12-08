@@ -85,7 +85,8 @@
     <!-- ================= HERO / ABOUT ================= -->
     <section class="hero" id="about" data-section="about" aria-label="About me">
       <div class="container hero__body">
-        <p class="eyebrow reveal"><span class="dot-live"></span><span data-bind="status"></span></p>
+        <!-- Current status (edited in the admin panel's Current Status tab) -->
+        <p class="eyebrow eyebrow--status reveal" aria-label="Current status"><span class="dot-live"></span><span data-render="current-status"></span></p>
 
         <h1 class="hero__name" aria-label="" data-speed="0.1">
           <span class="hero__name-line"><span class="split" data-bind="firstName"></span></span>

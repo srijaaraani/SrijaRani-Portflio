@@ -29,6 +29,10 @@ window.PORTFOLIO = {
     resume: "",
   },
 
+  /* ---------------- CURRENT STATUS (the tag at the top: "Currently at: [date]", then title, then subtitle) ----------------
+     Leave title and subtitle empty to show profile.status ("Open to opportunities") instead. */
+  current: { date: "", title: "", subtitle: "" },
+
   /* ---------------- CONNECT LINKS (buttons in Connect + icons in the hero) ----------------
      icon: one of the pixel icon names, e.g. github, linkedin, link */
   links: [

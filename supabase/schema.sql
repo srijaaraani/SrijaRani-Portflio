@@ -11,6 +11,7 @@
 --    certifications
 --    education
 --    connect_links   : link buttons in Connect + hero icons (GitHub, LinkedIn, …)
+--    current_status  : the hero tag "Currently at: <date>" then <title> and <subtitle> (one row per stage)
 --    admins          : which logged-in users may edit
 --
 --  Every content row has a `stage`:
@@ -140,6 +141,15 @@ create table if not exists public.connect_links (
   primary key (id, stage)
 );
 
+create table if not exists public.current_status (
+  stage      text primary key check (stage in ('draft','published')),
+  title      text not null default '',
+  subtitle   text not null default '',
+  date_label text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table public.current_status add column if not exists date_label text not null default '';
+
 create index if not exists marquee_items_stage_pos  on public.marquee_items  (stage, position);
 create index if not exists skills_stage_pos         on public.skills         (stage, position);
 create index if not exists projects_stage_cat_pos   on public.projects       (stage, category, position);
@@ -150,12 +160,15 @@ create index if not exists connect_links_stage_pos  on public.connect_links  (st
 drop trigger if exists profile_touch on public.profile;
 create trigger profile_touch before update on public.profile
   for each row execute function public.touch_updated_at();
+drop trigger if exists current_status_touch on public.current_status;
+create trigger current_status_touch before update on public.current_status
+  for each row execute function public.touch_updated_at();
 
 -- 3. Security rules + live updates, the same for every section table -----
 do $$
 declare t text;
 begin
-  foreach t in array array['profile','marquee_items','skills','projects','certifications','education','connect_links'] loop
+  foreach t in array array['profile','marquee_items','skills','projects','certifications','education','connect_links','current_status'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "Visitors read published" on public.%I', t);
     execute format('create policy "Visitors read published" on public.%I for select to anon using (stage = ''published'')', t);
@@ -201,7 +214,9 @@ returns jsonb language sql stable security invoker set search_path = public as $
     'education', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'period', e.period, 'title', e.title, 'school', e.school, 'location', e.location, 'note', e.note) order by e.position)
                            from public.education e where e.stage = p_stage), '[]'::jsonb),
     'links', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'title', l.title, 'link', l.link, 'icon', l.icon) order by l.position)
-                       from public.connect_links l where l.stage = p_stage), '[]'::jsonb)
+                       from public.connect_links l where l.stage = p_stage), '[]'::jsonb),
+    'current', coalesce((select jsonb_build_object('title', cs.title, 'subtitle', cs.subtitle, 'date', cs.date_label)
+                         from public.current_status cs where cs.stage = p_stage), jsonb_build_object('title', '', 'subtitle', '', 'date', ''))
   ) end
   from (select 1) one left join public.profile p on p.stage = p_stage;
 $$;
@@ -216,6 +231,7 @@ begin
   delete from public.certifications where stage = p_stage;
   delete from public.education      where stage = p_stage;
   delete from public.connect_links  where stage = p_stage;
+  delete from public.current_status where stage = p_stage;
   delete from public.profile        where stage = p_stage;
 end $$;
 
@@ -266,6 +282,9 @@ begin
          coalesce(v->>'title', ''), coalesce(v->>'link', ''), coalesce(nullif(v->>'icon', ''), 'link')
   from jsonb_array_elements(coalesce(doc->'links', '[]')) with ordinality as a(v, i)
   where coalesce(v->>'link', '') <> '';
+
+  insert into public.current_status (stage, title, subtitle, date_label)
+  values (p_stage, coalesce(doc #>> '{current,title}', ''), coalesce(doc #>> '{current,subtitle}', ''), coalesce(doc #>> '{current,date}', ''));
 end $$;
 
 -- 6. What the admin panel calls ----------------------------------------

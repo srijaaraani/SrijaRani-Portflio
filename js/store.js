@@ -22,7 +22,7 @@
   // (e.g. you left for Preview mid-upload). Those always win over the database's copy.
   const PENDING = "portfolio.content.draft.pending";
   // The database keeps one table per section (see supabase/schema.sql)
-  const TABLES = ["profile", "marquee_items", "skills", "projects", "certifications", "education", "connect_links"];
+  const TABLES = ["profile", "marquee_items", "skills", "projects", "certifications", "education", "connect_links", "current_status"];
   const LISTS = ["skills", "projects", "creativeProjects", "certifications", "education", "links"];
   const clone = (o) => JSON.parse(JSON.stringify(o || {}));
   const arr = (v) => (Array.isArray(v) ? v : []);
@@ -40,6 +40,9 @@
     d.marquee = d.marquee || {};
     d.marquee.stack = arr(d.marquee.stack);
     d.marquee.other = arr(d.marquee.other);
+    // Current status: { date, title, subtitle } (the hero tag)
+    const cur = d.current && typeof d.current === "object" ? d.current : {};
+    d.current = { date: cur.date || "", title: cur.title || "", subtitle: cur.subtitle || "" };
     // Connect links used to be a single profile.github field
     if (!Array.isArray(d.links)) d.links = d.profile.github ? [{ title: "GitHub", link: d.profile.github, icon: "github" }] : [];
     delete d.profile.github;

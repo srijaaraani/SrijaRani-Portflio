@@ -54,6 +54,15 @@
   addr.textContent = email;
   addr.href = email ? gmailTo(email) : "#";
   $(".connect__email").hidden = !email;
+  // Current status tag: "Currently at: [date]" / Title (bold) / subtitle (falls back to "Open to opportunities")
+  const cur = data.current || {};
+  const curDate = (cur.date || "").trim();
+  const curTitle = (cur.title || "").trim(), curSub = (cur.subtitle || "").trim();
+  const hasCur = !!(curTitle || curSub);
+  $(".eyebrow--status").classList.toggle("is-rich", hasCur);
+  $('[data-render="current-status"]').innerHTML = hasCur
+    ? `<span class="status__head"><span class="status__label">Currently at:</span>${curDate ? `<span class="status__date">${esc(curDate)}</span>` : ""}</span>${curTitle ? `<strong class="status__title">${esc(curTitle)}</strong>` : ""}${curSub ? `<span class="status__sub">${esc(curSub)}</span>` : ""}`
+    : esc(p.status || "");
   // Resume button: downloads the file set in the admin panel (Update Resume)
   $(".resume-btn").href = resumeHref(p.resume) || "#";
   if (fullName) document.title = `${fullName} — Portfolio`;
@@ -72,29 +81,33 @@
   $('[data-render="projects"]').innerHTML = renderers.project(newestFirst(data.projects), "projects");
   $('[data-render="creativeProjects"]').innerHTML = renderers.project(newestFirst(data.creativeProjects), "creative");
   $('[data-render="certifications"]').innerHTML = renderers.certifications(newestFirst(data.certifications));
-  $('[data-render="education"]').innerHTML = renderers.education(data.education || []); // oldest → newest (latest on the right)
+  $('[data-render="education"]').innerHTML = renderers.education(newestFirst(data.education)); // latest first (left / top)
 
-  // "View all projects" under each project grid that has more than 4 cards
+  // "View all …" under each project grid / the certifications list when there are more than 3
   $$(".more").forEach((m) => m.remove());
-  $$(".projects-grid").forEach((grid) => {
+  $$(".projects-grid, .cert-list").forEach((grid) => {
     grid.classList.remove("is-expanded");
     const extra = $$(".is-extra", grid).length;
+    grid.classList.toggle("has-more", !!extra);
     if (!extra) return;
-    const wrap = document.createElement("div");
+    const isCerts = grid.classList.contains("cert-list");
+    const viewAll = isCerts ? "View all certifications" : "View all projects";
+    // The button sits in the grid itself: in the 4th card's spot on wide screens, below the 3 cards on phones
+    const wrap = document.createElement(isCerts ? "li" : "div");
     wrap.className = "more";
     wrap.innerHTML = `<button class="btn btn--ghost more__btn" type="button" aria-expanded="false">
-        <span class="more__label">View all projects</span><span class="more__count">+${extra}</span>${icon("arrowDown")}
+        <span class="more__label">${viewAll}</span><span class="more__count">+${extra}</span>${icon("arrowDown")}
       </button>`;
-    grid.after(wrap);
+    grid.appendChild(wrap);
     const btn = wrap.querySelector("button");
     btn.addEventListener("click", () => {
       const open = !grid.classList.contains("is-expanded");
       grid.classList.toggle("is-expanded", open);
       btn.setAttribute("aria-expanded", String(open));
-      $(".more__label", btn).textContent = open ? "Show fewer" : "View all projects";
+      $(".more__label", btn).textContent = open ? "Show fewer" : viewAll;
       $(".more__count", btn).hidden = open;
       if (open) $$(".is-extra", grid).forEach((c) => requestAnimationFrame(() => c.classList.add("is-in")));
-      else scrollToTarget("#projects");
+      else scrollToTarget(isCerts ? "#certifications" : "#projects");
       window.dispatchEvent(new Event("resize"));
     });
   });
@@ -113,7 +126,7 @@
 
   // "University Name, City, Country"
   const placeOf = (e) => [e.school, e.location].filter(Boolean).join(", ") || e.place || "";
-  const PROJECTS_SHOWN = 4; // cards visible before "View all projects"
+  const PROJECTS_SHOWN = 3; // cards visible before "View all projects" / "View all certifications"
   // Newest first: the item added last is shown first.
   const newestFirst = (list) => (list || []).slice().reverse();
   const emptyMsg = (what) => `<p class="empty">No ${what} yet — add some in the admin panel</p>`;
@@ -162,7 +175,7 @@
             .map((c, i) => {
               const url = safeUrl(c.link);
               return `
-        <li class="cert reveal" style="--d:${i * 60}ms">
+        <li class="cert reveal${i >= PROJECTS_SHOWN ? " is-extra" : ""}" style="--d:${(i % PROJECTS_SHOWN) * 60}ms">
           <span class="cert__num">${pad(i + 1)}</span>
           <span class="cert__icon">${icon(c.icon || "medal")}</span>
           <div>
@@ -180,7 +193,7 @@
         ? list
             .map(
               (e, i) => `
-        <div class="stop reveal${i === list.length - 1 ? " stop--latest" : ""}" style="--d:${i * 120}ms">
+        <div class="stop reveal${i === 0 ? " stop--latest" : ""}" style="--d:${i * 120}ms">
           <span class="stop__node" aria-hidden="true"></span>
           <p class="stop__period">${esc(e.period)}</p>
           <div class="card stop__card">
@@ -460,7 +473,7 @@
     dir: parseFloat(row.dataset.dir) || -1,
     x: 0,
     w: 0,
-    speed: 0.55,
+    speed: 0.7,
   }));
   function measureMarquees() {
     marquees.forEach((mq) => {

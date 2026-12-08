@@ -229,6 +229,17 @@ textarea.input { resize: vertical; min-height: 4.5rem; line-height: 1.5; }
 }
 .row__badge--soft { background: var(--teal-wash); color: var(--teal-dark); }
 .row__actions { display: flex; gap: 0.25rem; flex: none; }
+/* Drag to reorder */
+.row__drag { flex: none; width: 1.6rem; height: 2rem; margin: -0.15rem -0.35rem 0 -0.3rem; cursor: grab; touch-action: none; color: var(--muted); }
+.row__drag .px { --u: 2px; }
+.rows.is-sorting, .rows.is-sorting * { cursor: grabbing !important; user-select: none; }
+.row.is-dragging { position: relative; z-index: 2; border-color: var(--teal); box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.45); background: var(--bg); }
+.hint-grip { display: inline-flex; vertical-align: -1px; color: var(--muted); }
+.hint-grip .px { --u: 1px; }
+/* Tag chips in the form: small remove button */
+.tags--preview .tag { gap: 0.35rem; }
+.tag__x { margin-left: 0.15rem; padding: 0 0.15rem; line-height: 1; font-size: 0.875rem; color: inherit; opacity: 0.6; }
+.tag__x:hover { opacity: 1; }
 
 .icon-btn {
   display: grid; place-items: center;

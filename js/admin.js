@@ -328,12 +328,35 @@
       if (f.type === "tags") {
         const input = form.elements[f.name];
         const out = $(`[data-preview="${f.name}"]`, form);
+        const list = () => input.value.split(",").map((t) => t.trim()).filter(Boolean);
         const draw = () => {
-          const tags = input.value.split(",").map((t) => t.trim()).filter(Boolean);
-          out.innerHTML = tags.map((t) => `<li class="tag">${esc(t)}</li>`).join("");
+          out.innerHTML = list().map((t, i) => `<li class="tag">${esc(t)}<button type="button" class="tag__x" data-tag-x="${i}" aria-label="Remove ${esc(t)}">×</button></li>`).join("");
         };
+        const set = (tags, trailing) => {
+          input.value = tags.join(", ") + (trailing && tags.length ? ", " : "");
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        // Enter adds the tag you typed (and lets you type the next one) instead of saving the form
+        input.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          set(list(), true);
+        });
+        out.addEventListener("click", (e) => {
+          const x = e.target.closest("[data-tag-x]");
+          if (!x) return;
+          e.preventDefault();
+          const tags = list();
+          tags.splice(+x.dataset.tagX, 1);
+          set(tags, false);
+          input.focus();
+        });
         input.addEventListener("input", draw);
         draw();
+      }
+      // In a form with tags (projects), Enter in the link field doesn't save the form either
+      if (f.type === "url" && fields.some((x) => x.type === "tags")) {
+        form.elements[f.name].addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
       }
       if (f.words) {
         const input = form.elements[f.name];
@@ -407,6 +430,50 @@
       return true;
     };
     editors.push({ tab: "hero", el, form, pending: () => false, commit: () => true, flush });
+    return el;
+  }
+
+  /* ------------------------------------------------------------------
+     Current status (the tag at the top of the site)
+     ------------------------------------------------------------------ */
+  function statusPanel() {
+    const el = document.createElement("div");
+    el.className = "stack";
+    const fields = [
+      { name: "date", label: "Date", placeholder: "e.g. Since Mar 2026", hint: "Shown as a small tag next to “Currently at:”. Optional." },
+      { name: "title", label: "Title", placeholder: "Company name", hint: "Shown in bold, on its own line." },
+      { name: "subtitle", label: "Subtitle", placeholder: "Your role" },
+    ];
+    el.innerHTML = `
+      <section class="panel-card">
+        <header class="panel-card__head">
+          <h2>Current status</h2>
+          <p>What you're doing right now. The tag at the top of the site reads “Currently at:” with the Date tag, then <strong>Title</strong> and Subtitle on their own lines. Leave Title and Subtitle empty to show “${esc(data.profile.status || "Open to opportunities")}” instead. Edits stay as a draft until you press Save.</p>
+        </header>
+        <form class="form" novalidate>${fields.map((f) => fieldHTML("status", f, (data.current || {})[f.name])).join("")}</form>
+      </section>`;
+    const form = $("form", el);
+    const take = () => { data.current = { ...(data.current || {}), ...readForm(form, fields) }; save(); };
+    let t;
+    form.addEventListener("input", () => {
+      clearTimeout(t);
+      statusEl.textContent = "Unsaved changes · press Save to publish";
+      t = setTimeout(() => { t = null; take(); }, 350);
+    });
+    form.addEventListener("submit", (e) => e.preventDefault());
+    const flush = () => {
+      if (!t) return true;
+      clearTimeout(t);
+      t = null;
+      take();
+      return true;
+    };
+    editors.push({ tab: "status", el, form, pending: () => false, commit: () => true, flush });
+    // Saved in another tab: show it, unless you're typing here
+    el.refresh = () => {
+      if (t || form.contains(document.activeElement)) return;
+      fields.forEach((f) => { form.elements[f.name].value = (data.current || {})[f.name] || ""; });
+    };
     return el;
   }
 
@@ -510,7 +577,7 @@
       fields: [
         { name: "title", label: "Title", placeholder: "Project title", required: true },
         { name: "subtitle", label: "Subtitle", type: "textarea", rows: 2, placeholder: "A one-to-two line summary.", required: true },
-        { name: "tags", label: "Tags", type: "tags", placeholder: "React, Node.js, MongoDB", half: true, hint: "Separate with commas." },
+        { name: "tags", label: "Tags", type: "tags", placeholder: "React, Node.js, MongoDB", half: true, hint: "Press Enter (or type a comma) after each tag." },
         LINK_FIELD,
       ],
     },
@@ -519,7 +586,7 @@
       fields: [
         { name: "title", label: "Title", placeholder: "Creative project", required: true },
         { name: "subtitle", label: "Subtitle", type: "textarea", rows: 2, placeholder: "What it is and why you made it.", required: true },
-        { name: "tags", label: "Tags", type: "tags", placeholder: "Figma, Illustration", half: true, hint: "Separate with commas." },
+        { name: "tags", label: "Tags", type: "tags", placeholder: "Figma, Illustration", half: true, hint: "Press Enter (or type a comma) after each tag." },
         LINK_FIELD,
       ],
     },
@@ -532,7 +599,8 @@
       ],
     },
     education: {
-      singular: "education entry", plural: "Education", newestFirst: false,
+      singular: "education entry", plural: "Education", newestFirst: true,
+      note: "The top one is the latest: shown first on the site (left, or top on phones).",
       fields: [
         { name: "period", label: "Year range", placeholder: "2022 — 2026", required: true, half: true },
         { name: "title", label: "Title", placeholder: "B.Tech in Computer Science", required: true, half: true },
@@ -570,7 +638,7 @@
       <section class="panel-card">
         <header class="panel-card__head panel-card__head--row">
           <h2>${esc(cfg.plural)} <span class="count" data-list-count></span></h2>
-          <p>In the order shown on the site.</p>
+          <p>In the order shown on the site. Drag <span class="hint-grip">${icon("grip")}</span> to reorder.</p>
         </header>
         <ol class="rows"></ol>
       </section>`;
@@ -678,10 +746,11 @@
             const tags = (it.tags || []).map((t) => `<li class="tag">${esc(t)}</li>`).join("");
             const extras = [
               it.link ? `<a class="row__link" href="${esc(it.link)}" target="_blank" rel="noopener">${icon("arrowUpRight", "i-sm")}<span>Link</span></a>` : "",
-              key === "education" && pos === ord.length - 1 ? `<span class="row__badge">Latest</span>` : "",
-              key.toLowerCase().includes("projects") && pos >= 4 ? `<span class="row__badge row__badge--soft">Under “View all”</span>` : "",
+              key === "education" && pos === 0 ? `<span class="row__badge">Latest</span>` : "",
+              (key.toLowerCase().includes("projects") || key === "certifications") && pos >= 3 ? `<span class="row__badge row__badge--soft">Under “View all”</span>` : "",
             ].join("");
             return `<li class="row${editing === ai ? " is-editing" : ""}" data-ai="${ai}">
+              <button type="button" class="icon-btn row__drag" data-drag aria-label="Drag to reorder" title="Drag to reorder">${icon("grip")}</button>
               <span class="row__num">${cfg.numPrefix ? cfg.numPrefix + "—" : ""}${pad(pos + 1)}</span>
               ${cfg.meta ? cfg.meta(it) : ""}
               <div class="row__body">
@@ -729,6 +798,47 @@
       drawForm();
       drawRows();
     });
+
+    // Drag a row by its handle to change the order (mouse and touch)
+    let drag = null;
+    rows.addEventListener("pointerdown", (e) => {
+      const h = e.target.closest("[data-drag]");
+      if (!h || (e.pointerType === "mouse" && e.button !== 0)) return;
+      e.preventDefault();
+      const row = h.closest(".row");
+      drag = { row, h, id: e.pointerId, before: [...rows.children].map((li) => li.dataset.ai).join() };
+      row.classList.add("is-dragging");
+      rows.classList.add("is-sorting");
+      try { h.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    rows.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const y = e.clientY;
+      const others = [...rows.children].filter((li) => li !== drag.row);
+      const next = others.find((li) => { const r = li.getBoundingClientRect(); return y < r.top + r.height / 2; });
+      if (next) { if (drag.row.nextElementSibling !== next) rows.insertBefore(drag.row, next); }
+      else if (rows.lastElementChild !== drag.row) rows.appendChild(drag.row);
+      // scroll the page when dragging near the top or bottom edge
+      if (y < 70) window.scrollBy(0, -12); else if (y > window.innerHeight - 70) window.scrollBy(0, 12);
+    });
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { row, before } = drag;
+      drag = null;
+      row.classList.remove("is-dragging");
+      rows.classList.remove("is-sorting");
+      const shown = [...rows.children].map((li) => li.dataset.ai);
+      if (shown.join() === before) return;
+      const old = arr().slice();
+      const inView = shown.map((ai) => old[+ai]); // the new order, as shown on the site
+      const next = cfg.newestFirst ? inView.reverse() : inView;
+      if (editing != null) editing = next.indexOf(old[editing]);
+      data[key] = next;
+      save();
+      drawRows();
+    };
+    rows.addEventListener("pointerup", endDrag);
+    rows.addEventListener("pointercancel", endDrag);
 
     rows.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act]");
@@ -871,6 +981,7 @@
      ------------------------------------------------------------------ */
   const SECTIONS = [
     { id: "hero", label: "Hero", build: heroPanel },
+    { id: "status", label: "Current Status", build: statusPanel },
     { id: "marquee", label: "Marquee", build: marqueePanel, count: () => data.marquee.stack.length + data.marquee.other.length },
     { id: "skills", label: "Skills", build: () => collectionEditor("skills"), count: () => data.skills.length },
     { id: "work", label: "Selected work", build: workPanel, count: () => data.projects.length + data.creativeProjects.length },
