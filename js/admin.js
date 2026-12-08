@@ -259,7 +259,8 @@
   /* ------------------------------------------------------------------
      Small form helpers
      ------------------------------------------------------------------ */
-  const ICON_CHOICES = ["terminal", "chip", "database", "palette", "spark", "folder", "cap", "medal", "user", "heart", "eye", "mail", "github", "pin"];
+  const ICON_CHOICES = ["terminal", "chip", "database", "palette", "spark", "folder", "cap", "medal", "user", "heart", "eye", "mail", "github", "linkedin", "link", "pin"];
+  const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
   function fieldHTML(prefix, f, value) {
     const id = `${prefix}-${f.name}`;
@@ -540,9 +541,19 @@
         { name: "note", label: "Description", type: "textarea", rows: 2, placeholder: "Coursework, grade or a highlight." },
       ],
     },
+    links: {
+      singular: "link", plural: "Links", newestFirst: false,
+      note: "Buttons in the Connect section and icons in the hero, in this order.",
+      fields: [
+        { name: "title", label: "Button text", placeholder: "LinkedIn", required: true, half: true },
+        { name: "link", label: "Link", type: "url", placeholder: "https://linkedin.com/in/…", required: true, half: true },
+        { name: "icon", label: "Pixel icon", type: "icon", default: "link" },
+      ],
+      meta: (l) => `<span class="row__icon">${icon(l.icon || "link")}</span>`,
+    },
   };
 
-  const TAB_OF = { skills: "skills", projects: "work", creativeProjects: "work", certifications: "certifications", education: "education" };
+  const TAB_OF = { skills: "skills", projects: "work", creativeProjects: "work", certifications: "certifications", education: "education", links: "connect" };
   function collectionEditor(key) {
     const cfg = COLLECTIONS[key];
     let editing = null; // array index being edited
@@ -552,7 +563,7 @@
       <section class="panel-card">
         <header class="panel-card__head">
           <h2 data-form-title></h2>
-          <p>${cfg.newestFirst ? "New items appear first on the site." : "Shown oldest → newest; the last one is highlighted as the latest."} Edits stay as a draft until you press Save.</p>
+          <p>${cfg.note || (cfg.newestFirst ? "New items appear first on the site." : "Shown oldest → newest; the last one is highlighted as the latest.")} Edits stay as a draft until you press Save.</p>
         </header>
         <form class="form" novalidate></form>
       </section>
@@ -806,6 +817,55 @@
     return el;
   }
 
+  /* Connect: the email address + link buttons (GitHub, LinkedIn, …) */
+  function connectPanel() {
+    const el = document.createElement("div");
+    el.className = "stack";
+    el.innerHTML = `
+      <section class="panel-card">
+        <header class="panel-card__head">
+          <h2>Email</h2>
+          <p>Shown in the Connect section, copied by “Copy email”, and opened by the email buttons (Gmail). Leave it empty to hide them.</p>
+        </header>
+        <form class="form" novalidate>
+          <label class="field" for="connect-email">
+            <span class="field__label">Email address</span>
+            <input class="input" id="connect-email" name="email" type="email" value="${esc(data.profile.email || "")}" placeholder="you@example.com" autocomplete="off" />
+            <span class="field__error" data-error="email"></span>
+          </label>
+        </form>
+      </section>`;
+    const form = $("form", el);
+    const input = form.elements.email;
+    const errEl = $('[data-error="email"]', form);
+    const typed = () => input.value.trim();
+    const check = (show) => {
+      const ok = !typed() || isEmail(typed());
+      if (show || ok) { errEl.textContent = ok ? "" : "Enter a full email address, like name@gmail.com"; input.classList.toggle("is-invalid", !ok); }
+      return ok;
+    };
+    const take = () => { data.profile = { ...data.profile, email: typed() }; save(); };
+    let t;
+    input.addEventListener("input", () => {
+      clearTimeout(t);
+      updateDirty();
+      t = setTimeout(() => { t = null; if (check(false) && typed() !== (data.profile.email || "")) take(); }, 350);
+    });
+    input.addEventListener("blur", () => check(true));
+    form.addEventListener("submit", (e) => e.preventDefault());
+    const pending = () => el.isConnected && typed() !== (data.profile.email || "");
+    const commit = () => { clearTimeout(t); t = null; if (!check(true)) return false; if (pending()) take(); return true; };
+    editors.push({ tab: "connect", el, form, pending, commit, flush: () => { if (check(false) && pending()) take(); return true; } });
+
+    const links = collectionEditor("links");
+    el.appendChild(links);
+    el.refresh = () => {
+      if (document.activeElement !== input && !pending()) input.value = data.profile.email || "";
+      links.refresh();
+    };
+    return el;
+  }
+
   /* ------------------------------------------------------------------
      Tabs
      ------------------------------------------------------------------ */
@@ -816,6 +876,7 @@
     { id: "work", label: "Selected work", build: workPanel, count: () => data.projects.length + data.creativeProjects.length },
     { id: "certifications", label: "Certifications", build: () => collectionEditor("certifications"), count: () => data.certifications.length },
     { id: "education", label: "Education", build: () => collectionEditor("education"), count: () => data.education.length },
+    { id: "connect", label: "Connect", build: connectPanel, count: () => data.links.length },
   ];
   const tabsEl = $("#tabs");
   const panelsEl = $("#panels");

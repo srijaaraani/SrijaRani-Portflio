@@ -22,7 +22,8 @@
   // (e.g. you left for Preview mid-upload). Those always win over the database's copy.
   const PENDING = "portfolio.content.draft.pending";
   // The database keeps one table per section (see supabase/schema.sql)
-  const TABLES = ["profile", "marquee_items", "skills", "projects", "certifications", "education"];
+  const TABLES = ["profile", "marquee_items", "skills", "projects", "certifications", "education", "connect_links"];
+  const LISTS = ["skills", "projects", "creativeProjects", "certifications", "education", "links"];
   const clone = (o) => JSON.parse(JSON.stringify(o || {}));
   const arr = (v) => (Array.isArray(v) ? v : []);
   const defaults = clone(window.PORTFOLIO);
@@ -39,7 +40,10 @@
     d.marquee = d.marquee || {};
     d.marquee.stack = arr(d.marquee.stack);
     d.marquee.other = arr(d.marquee.other);
-    ["skills", "projects", "creativeProjects", "certifications", "education"].forEach((k) => (d[k] = arr(d[k])));
+    // Connect links used to be a single profile.github field
+    if (!Array.isArray(d.links)) d.links = d.profile.github ? [{ title: "GitHub", link: d.profile.github, icon: "github" }] : [];
+    delete d.profile.github;
+    LISTS.forEach((k) => (d[k] = arr(d[k])));
     // Education used to have one "place" line; it is now school + location.
     d.education = d.education.map((e) => {
       if (!e || e.school != null || e.location != null || !e.place) return e;
@@ -116,7 +120,7 @@
     const { data, error } = await db.rpc("get_content", { p_stage: stage });
     if (error) throw error;
     if (!data) return null;
-    ["skills", "projects", "creativeProjects", "certifications", "education"].forEach((k) => {
+    LISTS.forEach((k) => {
       if (Array.isArray(data[k])) data[k] = data[k].map(({ id, ...rest }) => rest);
     });
     return data;

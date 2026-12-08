@@ -7,9 +7,9 @@
   <meta name="description" content="Portfolio of Srija Rani: projects, skills, certifications and education." />
   <meta name="theme-color" content="#F3F4F4" />
   <!-- Tab icon: follows the browser's light/dark setting (first line is for browsers that ignore it) -->
-  <link rel="icon" type="image/svg+xml" href="assets/favicon_light.svg" />
-  <link rel="icon" type="image/svg+xml" href="assets/favicon_light.svg" media="(prefers-color-scheme: light)" />
-  <link rel="icon" type="image/svg+xml" href="assets/favicon_dark.svg" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/x-icon" href="assets/favicon_light.ico" />
+  <link rel="icon" type="image/x-icon" href="assets/favicon_light.ico" media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/x-icon" href="assets/favicon_dark.ico" media="(prefers-color-scheme: dark)" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -65,9 +65,9 @@
       <div class="container hero__body">
         <p class="eyebrow reveal"><span class="dot-live"></span><span data-bind="status"></span></p>
 
-        <h1 class="hero__name" aria-label="">
-          <span class="hero__name-line" data-speed="0.06"><span class="split" data-bind="firstName"></span></span>
-          <span class="hero__name-line hero__name-line--2" data-speed="0.12"><span class="split" data-bind="lastName"></span></span>
+        <h1 class="hero__name" aria-label="" data-speed="0.1">
+          <span class="hero__name-line"><span class="split" data-bind="firstName"></span></span>
+          <span class="hero__name-line hero__name-line--2"><span class="split" data-bind="lastName"></span></span>
         </h1>
 
         <div class="hero__info">
@@ -78,12 +78,8 @@
               <a href="#highlights" class="btn btn--primary" data-link>
                 <span>Wanna know more?</span><i data-px="arrowDown"></i>
               </a>
-              <a class="btn btn--icon" data-href="github" target="_blank" rel="noopener" aria-label="GitHub profile">
-                <i data-px="github"></i>
-              </a>
-              <a class="btn btn--icon" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=srijaa.raani@gmail.com" target="_blank" rel="noopener" aria-label="Send me an email">
-                <i data-px="mail"></i>
-              </a>
+              <!-- link icons + email icon, from the admin panel's Connect tab -->
+              <span class="u-contents" data-render="hero-links"></span>
             </div>
           </div>
         </div>
@@ -171,17 +167,15 @@
           <p class="connect__sub">Have a role, a project or just a hello? My inbox is always open.</p>
 
           <div class="connect__email">
-            <a class="connect__address" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=srijaa.raani@gmail.com" target="_blank" rel="noopener">srijaa.raani@gmail.com</a>
+            <a class="connect__address" data-mail target="_blank" rel="noopener"></a>
             <button class="btn btn--ghost copy-btn" type="button" aria-label="Copy email address">
               <span class="copy-btn__icons"><i data-px="copy" class="i-copy"></i><i data-px="check" class="i-check"></i></span>
               <span class="copy-btn__label">Copy email</span>
             </button>
           </div>
 
-          <div class="connect__actions">
-            <a class="btn btn--primary" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=srijaa.raani@gmail.com" target="_blank" rel="noopener"><i data-px="mail"></i><span>Send an email</span></a>
-            <a class="btn btn--ghost" data-href="github" target="_blank" rel="noopener"><i data-px="github"></i><span>GitHub</span><i data-px="arrowUpRight" class="i-sm"></i></a>
-          </div>
+          <!-- "Send an email" + link buttons, from the admin panel's Connect tab -->
+          <div class="connect__actions" data-render="connect-links"></div>
         </div>
       </div>
     </section>
@@ -190,7 +184,6 @@
   <footer class="footer">
     <div class="container footer__inner">
       <p class="footer__name"><span data-bind="fullName"></span><sup>©<span data-year></span></sup></p>
-      <p class="footer__mid">A creative polymath</p>
     </div>
   </footer>
 

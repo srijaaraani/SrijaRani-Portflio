@@ -1,15 +1,16 @@
 -- =====================================================================
 --  Portfolio database setup (Supabase)
---  This file matches what is live in the project (checked 2026-12-05).
+--  This file matches what is live in the project (checked 2026-12-08).
 --  Safe to run again: Supabase dashboard → SQL Editor → New query → Run.
 --
 --  Structure: one table per section of the site
---    profile         : name, tagline, about text, location, status, email, GitHub
+--    profile         : name, tagline, about text, location, status, email
 --    marquee_items   : the scrolling skill chips
 --    skills          : "What I do" cards
 --    projects        : projects AND creative projects (column `category`)
 --    certifications
 --    education
+--    connect_links   : link buttons in Connect + hero icons (GitHub, LinkedIn, …)
 --    admins          : which logged-in users may edit
 --
 --  Every content row has a `stage`:
@@ -72,7 +73,6 @@ create table if not exists public.profile (
   location    text not null default '',
   status      text not null default '',
   email       text not null default '',
-  github      text not null default '',
   updated_at  timestamptz not null default now()
 );
 
@@ -128,11 +128,22 @@ create table if not exists public.education (
   primary key (id, stage)
 );
 
+create table if not exists public.connect_links (
+  id       uuid not null default gen_random_uuid(),
+  stage    text not null check (stage in ('draft','published')),
+  position int  not null,
+  title    text not null,
+  link     text not null,
+  icon     text not null default 'link',
+  primary key (id, stage)
+);
+
 create index if not exists marquee_items_stage_pos  on public.marquee_items  (stage, position);
 create index if not exists skills_stage_pos         on public.skills         (stage, position);
 create index if not exists projects_stage_cat_pos   on public.projects       (stage, category, position);
 create index if not exists certifications_stage_pos on public.certifications (stage, position);
 create index if not exists education_stage_pos      on public.education      (stage, position);
+create index if not exists connect_links_stage_pos  on public.connect_links  (stage, position);
 
 drop trigger if exists profile_touch on public.profile;
 create trigger profile_touch before update on public.profile
@@ -142,7 +153,7 @@ create trigger profile_touch before update on public.profile
 do $$
 declare t text;
 begin
-  foreach t in array array['profile','marquee_items','skills','projects','certifications','education'] loop
+  foreach t in array array['profile','marquee_items','skills','projects','certifications','education','connect_links'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "Visitors read published" on public.%I', t);
     execute format('create policy "Visitors read published" on public.%I for select to anon using (stage = ''published'')', t);
@@ -173,7 +184,7 @@ returns jsonb language sql stable security invoker set search_path = public as $
     'profile', jsonb_build_object(
       'firstName', p.first_name, 'lastName', p.last_name, 'initials', p.initials,
       'tagline', p.tagline, 'description', p.description, 'location', p.location,
-      'status', p.status, 'email', p.email, 'github', p.github),
+      'status', p.status, 'email', p.email),
     'marquee', jsonb_build_object(
       'stack', coalesce((select jsonb_agg(m.label order by m.position) from public.marquee_items m where m.stage = p_stage), '[]'::jsonb),
       'other', '[]'::jsonb),
@@ -186,7 +197,9 @@ returns jsonb language sql stable security invoker set search_path = public as $
     'certifications', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'title', c.title, 'subtitle', c.subtitle, 'link', c.link) order by c.position)
                                 from public.certifications c where c.stage = p_stage), '[]'::jsonb),
     'education', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'period', e.period, 'title', e.title, 'school', e.school, 'location', e.location, 'note', e.note) order by e.position)
-                           from public.education e where e.stage = p_stage), '[]'::jsonb)
+                           from public.education e where e.stage = p_stage), '[]'::jsonb),
+    'links', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'title', l.title, 'link', l.link, 'icon', l.icon) order by l.position)
+                       from public.connect_links l where l.stage = p_stage), '[]'::jsonb)
   ) end
   from (select 1) one left join public.profile p on p.stage = p_stage;
 $$;
@@ -200,6 +213,7 @@ begin
   delete from public.projects       where stage = p_stage;
   delete from public.certifications where stage = p_stage;
   delete from public.education      where stage = p_stage;
+  delete from public.connect_links  where stage = p_stage;
   delete from public.profile        where stage = p_stage;
 end $$;
 
@@ -211,11 +225,11 @@ begin
   if p_stage not in ('draft','published') then raise exception 'bad stage %', p_stage; end if;
   perform public.clear_stage(p_stage);
 
-  insert into public.profile (stage, first_name, last_name, initials, tagline, description, location, status, email, github)
+  insert into public.profile (stage, first_name, last_name, initials, tagline, description, location, status, email)
   values (p_stage,
     coalesce(doc #>> '{profile,firstName}', ''), coalesce(doc #>> '{profile,lastName}', ''), coalesce(doc #>> '{profile,initials}', ''),
     coalesce(doc #>> '{profile,tagline}', ''), coalesce(doc #>> '{profile,description}', ''), coalesce(doc #>> '{profile,location}', ''),
-    coalesce(doc #>> '{profile,status}', ''), coalesce(doc #>> '{profile,email}', ''), coalesce(doc #>> '{profile,github}', ''));
+    coalesce(doc #>> '{profile,status}', ''), coalesce(doc #>> '{profile,email}', ''));
 
   insert into public.marquee_items (stage, position, label)
   select p_stage, (i - 1)::int, v #>> '{}'
@@ -244,6 +258,12 @@ begin
   select case when v->>'id' ~ uuid_re then (v->>'id')::uuid else gen_random_uuid() end, p_stage, (i - 1)::int,
          coalesce(v->>'period', ''), coalesce(v->>'title', ''), coalesce(v->>'school', ''), coalesce(v->>'location', ''), coalesce(v->>'note', '')
   from jsonb_array_elements(coalesce(doc->'education', '[]')) with ordinality as a(v, i);
+
+  insert into public.connect_links (id, stage, position, title, link, icon)
+  select case when v->>'id' ~ uuid_re then (v->>'id')::uuid else gen_random_uuid() end, p_stage, (i - 1)::int,
+         coalesce(v->>'title', ''), coalesce(v->>'link', ''), coalesce(nullif(v->>'icon', ''), 'link')
+  from jsonb_array_elements(coalesce(doc->'links', '[]')) with ordinality as a(v, i)
+  where coalesce(v->>'link', '') <> '';
 end $$;
 
 -- 6. What the admin panel calls ----------------------------------------
@@ -286,8 +306,9 @@ begin
   end if;
 end $$;
 
--- 7. The old single-table setup (before 2026-12-05) is no longer used
-drop table if exists public.site_content;
+-- 7. Older setups that are no longer used
+drop table if exists public.site_content;             -- single JSON table (before 2026-12-05)
+alter table public.profile drop column if exists github; -- now a row in connect_links (2026-12-08)
 
 -- =====================================================================
 --  8. AFTER you have created your admin user

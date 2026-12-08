@@ -23,9 +23,15 @@ window.PORTFOLIO = {
       "I'm a developer and designer who enjoys turning messy ideas into clean, thoughtful products. I care about the small details: clear structure, honest typography and motion that feels natural, so the people using my work never have to think twice.",
     location: "India",
     status: "Open to opportunities",
+    // Connect: shown as the address, used by "Copy email" and the email buttons
     email: "srijaa.raani@gmail.com",
-    github: "https://github.com/srijaaraani",
   },
+
+  /* ---------------- CONNECT LINKS (buttons in Connect + icons in the hero) ----------------
+     icon: one of the pixel icon names, e.g. github, linkedin, link */
+  links: [
+    { title: "GitHub", link: "https://github.com/srijaaraani", icon: "github" },
+  ],
 
   /* ---------------- MARQUEE (one scrolling row: stack first, then the rest) ---------------- */
   marquee: {

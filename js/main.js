@@ -16,8 +16,10 @@
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
   const safeUrl = (u) => (u && /^(https?:|mailto:)/i.test(u) ? u : "");
-  // Fixed contact address (also written in index.html; not editable from the admin panel)
-  const CONTACT_EMAIL = "srijaa.raani@gmail.com";
+  // Email buttons open Gmail's compose window with the address filled in
+  const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v || "");
+  const gmailTo = (e) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(e)}`;
+  const contactEmail = () => (isEmail(p.email) ? p.email.trim() : "");
 
   /* ------------------------------------------------------------------
      1–2. Render all content (runs on load, and again whenever the
@@ -33,7 +35,20 @@
   });
   $$("[data-initials]").forEach((el) => (el.textContent = p.initials || ""));
   $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
-  $$('[data-href="github"]').forEach((el) => (el.href = safeUrl(p.github) || "#"));
+  // Connect: email + link buttons (edited in the admin panel's Connect tab)
+  const email = contactEmail();
+  const links = (data.links || []).filter((l) => safeUrl(l.link));
+  const ext = `target="_blank" rel="noopener noreferrer"`;
+  $('[data-render="hero-links"]').innerHTML =
+    links.map((l) => `<a class="btn btn--icon" href="${esc(l.link)}" ${ext} aria-label="${esc(l.title || "Link")}">${icon(l.icon || "link")}</a>`).join("") +
+    (email ? `<a class="btn btn--icon" href="${esc(gmailTo(email))}" ${ext} aria-label="Send me an email">${icon("mail")}</a>` : "");
+  $('[data-render="connect-links"]').innerHTML =
+    (email ? `<a class="btn btn--primary" href="${esc(gmailTo(email))}" ${ext}>${icon("mail")}<span>Send an email</span></a>` : "") +
+    links.map((l) => `<a class="btn btn--ghost" href="${esc(l.link)}" ${ext}>${icon(l.icon || "link")}<span>${esc(l.title || "Link")}</span>${icon("arrowUpRight", "i-sm")}</a>`).join("");
+  const addr = $(".connect__address");
+  addr.textContent = email;
+  addr.href = email ? gmailTo(email) : "#";
+  $(".connect__email").hidden = !email;
   if (fullName) document.title = `${fullName} — Portfolio`;
 
   // Split the big name into letters for the intro animation
@@ -174,6 +189,14 @@
 
   renderContent();
 
+  // Any link to another website opens in a new tab (also links added later from the admin panel)
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || !/^https?:$/.test(a.protocol) || a.host === location.host) return;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }, true);
+
   /* ------------------------------------------------------------------
      3. Smooth scroll (Lenis) with native fallback
      ------------------------------------------------------------------ */
@@ -287,7 +310,7 @@
   };
   const copyBtn = $(".copy-btn");
   copyBtn.addEventListener("click", async () => {
-    const email = CONTACT_EMAIL;
+    const email = contactEmail();
     let ok = false;
     try {
       await navigator.clipboard.writeText(email);
@@ -426,9 +449,9 @@
 
     // parallax (only when the page actually moved)
     if (!reduceMotion && moved) {
+      // starts at 0 at the top of the page, so the name sits exactly in place on load
       for (const pe of parallaxEls) {
-        const center = pe.top + pe.h / 2;
-        const off = (y + vh / 2 - center) * pe.speed;
+        const off = Math.max(0, y) * pe.speed;
         pe.el.style.transform = `translate3d(0, ${(-off).toFixed(2)}px, 0)`;
       }
     }
@@ -548,8 +571,12 @@
     onResize();
     requestAnimationFrame(raf);
     requestAnimationFrame(() => document.body.classList.add("is-loaded"));
-    // Land on the right section if the URL has a #hash
-    if (location.hash && $(location.hash)) setTimeout(() => scrollToTarget(location.hash), 300);
+    // Land on the right section if the URL has a #hash. Not when coming back with the
+    // browser's Back/Forward: the hash may be from an earlier nav click, and the browser
+    // already puts you back where you were.
+    const nav0 = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    const cameBack = nav0 && nav0.type === "back_forward";
+    if (!cameBack && location.hash && $(location.hash)) setTimeout(() => scrollToTarget(location.hash), 300);
   };
   if (document.fonts && document.fonts.ready) {
     Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(start);

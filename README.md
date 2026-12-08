@@ -9,7 +9,8 @@ A minimal, single-page portfolio made with plain HTML, CSS and JavaScript. It ne
 Open the site's address with **`/adm`** on the end (for example `http://localhost:5173/adm`).
 
 - **Passkey:** the password of your admin user in Supabase. It is asked on every visit and checked by Supabase, never stored in the site.
-- **Tabs:** one per section: Hero, Marquee, Skills, Selected work (Projects / Creative Projects), Certifications and Education.
+- **Tabs:** one per section: Hero, Marquee, Skills, Selected work (Projects / Creative Projects), Certifications, Education and Connect.
+- **Connect:** your email address (shown in the Connect section, copied by "Copy email", opened in Gmail by the email buttons; leave it empty to hide them) and your link buttons such as GitHub or LinkedIn (button text, link and pixel icon). Links show as buttons in Connect and as icons under your name in the hero, in the order listed.
 - **Draft, then Save (every section):** edits are kept as a draft; editing an item updates the draft as you type, and a half-filled "Add" form counts as unsaved too. The website changes only when you press **Save** (top right, or Ctrl/Cmd + S). The button is solid red while changes are waiting and solid teal once everything is live.
 - **Lock:** asks first if there are unsaved changes (Save & lock, Discard & lock, or Cancel). You stay signed in for that browser tab (Preview, Back and reload included) until you press Lock or close the tab.
 - **Preview:** the header button opens `/?preview`, which shows the draft live and has a small "Preview" badge. The normal site keeps showing the last saved version.
@@ -17,7 +18,7 @@ Open the site's address with **`/adm`** on the end (for example `http://localhos
 - **Download resume:** placeholder for now.
 - **Order:** new items appear first on the site, except Education, which reads oldest to newest with the latest on the right.
 
-> **Database:** content lives in Supabase (connection in [`js/config.js`](js/config.js), tables and security rules in [`supabase/schema.sql`](supabase/schema.sql)). There is one table per section (`profile`, `marquee_items`, `skills`, `projects`, `certifications`, `education`); each row is either `published` (live) or `draft` (unsaved). Visitors can only read the published content; only the admin user can change it. If the database can't be reached, the site falls back to `js/content.js`.
+> **Database:** content lives in Supabase (connection in [`js/config.js`](js/config.js), tables and security rules in [`supabase/schema.sql`](supabase/schema.sql)). There is one table per section (`profile`, `marquee_items`, `skills`, `projects`, `certifications`, `education`, `connect_links`); each row is either `published` (live) or `draft` (unsaved). Visitors can only read the published content; only the admin user can change it. If the database can't be reached, the site falls back to `js/content.js`.
 > Forgot the passkey? Change the admin user's password in Supabase (Authentication → Users).
 
 ### Starting / backup content
@@ -41,7 +42,7 @@ Then open <http://localhost:5173/> for the site and <http://localhost:5173/adm> 
 | --- | --- |
 | `index.html` | Page structure |
 | `adm/index.html` | Admin panel |
-| `assets/favicon_light.svg`, `assets/favicon_dark.svg` | Browser tab icons (site and admin panel) for a light / dark browser. To change them, replace the files and keep the names |
+| `assets/favicon_light.ico`, `assets/favicon_dark.ico` | Browser tab icons (site and admin panel) for a light / dark browser. To change them, replace the files and keep the names |
 | `css/style.css` | All styling: colours (light and dark) are at the top as variables |
 | `css/admin.css` | Admin panel styling, built on the same variables |
 | `js/content.js` | Starting / backup content (one placeholder per section) |
