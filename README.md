@@ -54,6 +54,9 @@ Then open <http://localhost:5173/> for the site and <http://localhost:5173/adm> 
 | `js/sphere.js` | Animated teal particle sphere in the background |
 | `js/main.js` | Rendering, smooth scroll, nav, tabs, marquee, copy-email, theme |
 | `scripts/serve.js` | Tiny local dev server |
+| `middleware.js` | Link previews: for sharing bots (WhatsApp, LinkedIn, …) fills the description with the live hero subtitle (runs on Vercel) |
+| `assets/og-image.png` | Link-preview thumbnail, made from `favicon_dark.ico`. After replacing the favicon, run `node scripts/make-og-image.js` |
+| `scripts/make-og-image.js` | Rebuilds `assets/og-image.png` from the dark favicon |
 
 ## Publishing (Vercel)
 
